@@ -1310,25 +1310,64 @@ const tosAccept   = document.getElementById('tosAccept');
 const tosDecline  = document.getElementById('tosDecline');
 const tosOpenLink = document.getElementById('tosOpenLink');
 const tosBannerBtn = document.getElementById('tosBannerBtn');
+const tosConsent  = document.getElementById('tosConsent');
 const TOS_KEY = 'tosStatus';
+// Версия принятой редакции. При изменении текста соглашения версию нужно поднять:
+// старый акцепт перестаёт действовать и краткая редакция показывается снова.
+const TOS_VERSION = '2026-11-1';
+const TOS_ACCEPTED = 'accepted:' + TOS_VERSION;
 
-function showTos() { tosModal.classList.add('visible'); }
+// Требуется ли от пользователя поставить галочку согласия в этом открытии окна.
+let tosNeedsConsent = true;
+
+function isTosAccepted() {
+  try { return localStorage.getItem(TOS_KEY) === TOS_ACCEPTED; } catch { return false; }
+}
+
+function syncTosConsent() {
+  if (!tosConsent || !tosAccept) return;
+  if (tosNeedsConsent) {
+    tosConsent.checked = false;
+    tosAccept.disabled = true;
+  } else {
+    tosConsent.checked = true;
+    tosAccept.disabled = false;
+  }
+}
+
+function showTos() {
+  tosNeedsConsent = !isTosAccepted();
+  syncTosConsent();
+  tosModal.classList.add('visible');
+}
 function hideTos() { tosModal.classList.remove('visible'); }
 
 function initTos() {
-  const status = localStorage.getItem(TOS_KEY);
-  if (status === 'accepted') { /* тихо */ }
-  else if (status === 'declined') { tosBanner.classList.add('visible'); }
+  let status = null;
+  try { status = localStorage.getItem(TOS_KEY); } catch { /* приватный режим */ }
+  if (isTosAccepted()) { /* тихо */ }
+  else if (typeof status === 'string' && status.indexOf('declined') === 0) { tosBanner.classList.add('visible'); }
   else { showTos(); }
 }
 
+if (tosConsent) {
+  tosConsent.addEventListener('change', () => {
+    tosAccept.disabled = !tosConsent.checked;
+  });
+}
+
 tosAccept.addEventListener('click', () => {
-  localStorage.setItem(TOS_KEY, 'accepted');
+  if (tosConsent && tosNeedsConsent && !tosConsent.checked) {
+    tosConsent.focus();
+    return;
+  }
+  try { localStorage.setItem(TOS_KEY, TOS_ACCEPTED); } catch { /* приватный режим */ }
+  tosNeedsConsent = false;
   hideTos();
   tosBanner.classList.remove('visible');
 });
 tosDecline.addEventListener('click', () => {
-  localStorage.setItem(TOS_KEY, 'declined');
+  try { localStorage.setItem(TOS_KEY, 'declined:' + TOS_VERSION); } catch { /* приватный режим */ }
   hideTos();
   tosBanner.classList.add('visible');
 });

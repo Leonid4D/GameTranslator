@@ -8,7 +8,7 @@ const out = path.join(root, 'netlify-site');
 
 // Статические файлы и каталоги, которые должны попасть в деплой.
 // _headers Netlify читает именно из publish-папки.
-const copies = ['index.html', 'about.html', 'logo.png', 'manifest.json', 'robots.txt', 'sitemap.xml', '_headers'];
+const copies = ['index.html', 'about.html', 'terms.html', 'privacy.html', 'logo.png', 'manifest.json', 'robots.txt', 'sitemap.xml', '_headers'];
 
 // В деплой не должны попадать бэкапы, source-map'ы и служебные файлы:
 // они не нужны в проде, но публично доступны.
@@ -48,7 +48,7 @@ for (const file of copies) copyFile(file);
 copyDirectory(path.join(root, 'assets'), path.join(out, 'assets'));
 
 // Проверяем, что фронтенд не ссылается на несуществующие файлы.
-const assetPaths = ['assets/style.css', 'assets/app.js', 'assets/chat.js', 'assets/about.css', 'assets/about.js', 'assets/vendor/marked.min.js', 'assets/vendor/purify.min.js'];
+const assetPaths = ['assets/style.css', 'assets/app.js', 'assets/chat.js', 'assets/about.css', 'assets/about.js', 'assets/terms.css', 'assets/terms.js', 'assets/vendor/marked.min.js', 'assets/vendor/purify.min.js'];
 const missing = assetPaths.filter((file) => !fs.existsSync(path.join(out, file)));
 if (missing.length > 0) {
     console.error('[build] ОШИБКА: в сборке нет файлов: ' + missing.join(', '));

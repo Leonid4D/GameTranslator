@@ -1,0 +1,169 @@
+/* =========================================================
+   Страница «Пользовательское соглашение» (terms.html).
+   Подключается вместе с about.css: общие токены, шапка и
+   типографика берутся оттуда, здесь только документные блоки.
+   ========================================================= */
+
+/* Показ нужной языковой версии управляется атрибутом lang на <html>:
+   ru — русская редакция, en — английская. Без JS по умолчанию ru. */
+html[lang="ru"] [data-terms-lang="en"] { display: none; }
+html[lang="en"] [data-terms-lang="ru"] { display: none; }
+
+/* ---------- Переключатель редакции RU / EN ---------- */
+.lang-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg-alt);
+}
+.lang-toggle button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 7px 12px;
+  cursor: pointer;
+  transition: background .2s, color .2s;
+}
+.lang-toggle button + button { border-left: 1px solid var(--border); }
+.lang-toggle button:hover { color: var(--text); }
+.lang-toggle button[aria-pressed="true"] {
+  background: var(--accent-tint);
+  color: var(--text);
+}
+.lang-toggle button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* ---------- Шапка документа ---------- */
+.doc-meta {
+  margin-top: 10px;
+  font-size: 0.88rem;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  justify-content: center;
+}
+.doc-meta span { white-space: nowrap; }
+.doc-meta strong { color: var(--text); font-weight: 600; }
+
+.doc-note {
+  margin: 22px 0 0;
+  padding: 14px 18px;
+  border: 1px solid var(--warn);
+  background: var(--warn-tint);
+  border-radius: 10px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--warn);
+}
+.doc-note strong { color: var(--warn); }
+
+/* ---------- Заглушки реквизитов ---------- */
+/* Всё, что нужно заполнить перед публикацией документа. */
+.ph {
+  color: var(--warn);
+  background: var(--warn-tint);
+  border-bottom: 1px dashed var(--warn);
+  border-radius: 3px;
+  padding: 0 3px;
+  font-style: normal;
+  white-space: normal;
+  word-break: break-word;
+}
+
+/* ---------- Оглавление ---------- */
+.toc {
+  margin: 26px 0 10px;
+  padding: 20px 24px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.toc h2 {
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  font-size: 1rem;
+  color: var(--text);
+}
+.toc ol {
+  margin: 0;
+  padding-left: 1.3em;
+  columns: 2;
+  column-gap: 32px;
+}
+.toc li {
+  margin-bottom: 4px;
+  font-size: 0.9rem;
+  color: var(--muted);
+  break-inside: avoid;
+}
+.toc li a { color: var(--muted); }
+.toc li a:hover { color: var(--accent); }
+
+/* ---------- Текст документа ---------- */
+article { color: var(--text); }
+
+/* Якоря не должны уезжать под липкую шапку. */
+article h2, article h3, article h4 { scroll-margin-top: 92px; }
+
+article h2 { font-size: 1.25rem; }
+article h3 { font-size: 0.98rem; color: var(--accent); }
+article h4 {
+  font-size: 0.94rem;
+  color: var(--text);
+  margin: 18px 0 6px;
+}
+article p { font-size: 0.95rem; line-height: 1.7; }
+article li { font-size: 0.93rem; line-height: 1.65; }
+article li p { margin-bottom: 6px; font-size: 0.95rem; }
+
+/* В юридическом тексте прижатые друг к другу пункты читаются лучше. */
+article ol { padding-left: 1.6em; }
+article ol > li { margin-bottom: 8px; }
+article ul > li { margin-bottom: 5px; }
+
+/* Раздел, которого сейчас нет в тексте (политика ПД и т. п.). */
+.placeholder-link {
+  border-bottom: 1px dashed var(--warn);
+  color: var(--warn);
+  cursor: help;
+}
+
+/* ---------- Подвал документа ---------- */
+.doc-footer-nav {
+  margin-top: 36px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 22px;
+  font-size: 0.9rem;
+}
+.doc-footer-nav a { color: var(--muted); }
+.doc-footer-nav a:hover { color: var(--accent); }
+.doc-footer-nav .current { color: var(--text); }
+
+/* ---------- Печать ---------- */
+@media print {
+  header, footer, .no-print, .doc-note { display: none !important; }
+  main { max-width: 100%; padding: 0; }
+  body { background: #fff; color: #000; }
+  article h2, article h3, article h4 { color: #000; }
+  .toc { break-inside: avoid; }
+  .ph { background: none; color: #000; border-color: #000; }
+}
+
+@media (max-width: 560px) {
+  .toc ol { columns: 1; }
+  .toc { padding: 16px; }
+  .doc-meta { flex-direction: column; gap: 4px; }
+}

@@ -34,7 +34,7 @@
 <link rel="apple-touch-icon" href="assets/logo-192.png">
 <script src="assets/vendor/marked.min.js?v=1.1.1"></script>
 <script src="assets/vendor/purify.min.js?v=1.3.0"></script>
-<link rel="stylesheet" href="assets/style.css?v=1.2.1">
+<link rel="stylesheet" href="assets/style.css?v=1.2.2">
 
 <script type="application/ld+json">
 {
@@ -95,8 +95,11 @@
     <div class="logo">
       <svg class="logo-mark" viewBox="0 0 100 100" role="img" aria-label="GameTranslator" focusable="false">
         <rect x="3" y="3" width="94" height="94" rx="22" fill="none" stroke="var(--accent)" stroke-width="5"/>
-        <path fill="var(--accent)" d="M18 68c0-9.5 6.5-14 14.5-14h35c8 0 14.5 4.5 14.5 14 0 9-7 14-14 10.5l-7-3.5H39l-7 3.5c-7 3.5-14-1.5-14-10.5Z"/>
-        <path fill="currentColor" d="M41 18h18a7.5 7.5 0 0 1 7.5 7.5v7.5a7.5 7.5 0 0 1-7.5 7.5h-3.8l-5.2 6.5-5.2-6.5H41a7.5 7.5 0 0 1-7.5-7.5v-7.5A7.5 7.5 0 0 1 41 18Z"/>
+        <mask id="gtm"><rect width="100" height="100" fill="#fff"/><path d="M46 20v14l12-7Z" fill="#000"/><path fill="#000" d="M33 60h3v-3h3v3h3v3h-3v3h-3v-3h-3Z"/><circle cx="63" cy="63" r="2.2" fill="#000"/><circle cx="69" cy="63" r="2.2" fill="#000"/></mask>
+        <g mask="url(#gtm)">
+          <path fill="currentColor" d="M42 14h16a8 8 0 0 1 8 8v10a8 8 0 0 1-8 8h-3.4l-5.6 7-5.6-7H42a8 8 0 0 1-8-8V22a8 8 0 0 1 8-8Z"/>
+          <g fill="var(--accent)"><circle cx="27" cy="70" r="12"/><circle cx="73" cy="70" r="12"/><rect x="24" y="52" width="52" height="22" rx="10"/></g>
+        </g>
       </svg>
       GameTranslator<span class="dot">.</span>
       <span class="year-badge">© 2026</span>
@@ -474,29 +477,57 @@
     <h2 data-i18n="tos_title">Пользовательское соглашение</h2>
     <div class="modal-content">
       <div data-tos-lang="ru">
-        <h3>1. Политическая независимость</h3>
-        <p>GameTranslator — независимый проект. Мы не поддерживаем и не представляем интересы какого-либо государства, политической силы или военного блока.</p>
-        <h3>2. Без санкций и ограничений</h3>
-        <p>Сервис не применяет санкций, ограничений или блокировок по отношению к какой-либо стране, региону, языку или сообществу. Доступ к переводам предоставляется всем пользователям без географических или политических исключений.</p>
-        <h3>3. Без цензуры</h3>
-        <p>Мы не цензурируем материалы, которые переводятся. Термины, имена, отсылки и контент игр обрабатываются как есть — без идеологических правок и изъятий.</p>
-        <h3>4. Точность перевода</h3>
-        <p>Переводы генерируются нейросетями и могут содержать ошибки. Сервис предоставляется «как есть»; рекомендуем сверяться с официальной локализацией.</p>
+        <p style="color: var(--accent-2); margin-bottom: 14px;"><strong>Краткая редакция.</strong> Юридически обязательна <a href="terms.html">полная редакция</a> — она открывается отдельной страницей.</p>
+        <h3>1. О Сервисе</h3>
+        <p>GameTranslator — информационно-справочный сервис: он ищет и сопоставляет варианты перевода игровых терминов в разных локализациях, используя открытые источники и нейросеть. Сервис не является официальной локализацией игры и не связан с её разработчиками и издателями.</p>
+        <h3>2. Принятие соглашения</h3>
+        <p>Нажатие «Принять» после отметки о согласии или использование Сервиса означает, что вы принимаете это соглашение и Политику обработки персональных данных. Если вы не согласны — не используйте Сервис.</p>
+        <h3>3. Этические принципы</h3>
+        <p><strong>Политическая независимость:</strong> мы не представляем интересы государств и политических блоков. <strong>Без дискриминации:</strong> доступ не ограничивается по стране, языку или сообществу, кроме случаев, когда ограничение требует закон. <strong>Без идеологической цензуры:</strong> мы не правим переводы по политическим причинам.</p>
+        <h3>4. Что нельзя</h3>
+        <p>Нарушать закон и права третьих лиц, обходить лимиты и системы защиты, массово автоматизировать запросы, вводить чужие персональные данные без основания, использовать Сервис для мошенничества, спама и распространения запрещённой информации.</p>
+        <h3>5. Ответы нейросети</h3>
+        <p>Ответы генерируются автоматически и могут содержать ошибки. Сервис предоставляется «как есть»; для важных решений сверяйтесь с официальной локализацией и источниками.</p>
+        <h3>6. Платные функции</h3>
+        <p>Тарифы и цены указаны на сайте. Оплата проходит через платёжного провайдера, доступ активируется после подтверждения оплаты. Возврат — по закону и разделу 9 полной редакции.</p>
+        <h3>7. Персональные данные</h3>
+        <p>Обрабатываются данные, необходимые для работы Сервиса: технические сведения, текст запросов, контакты при обращении и оплате. Подробнее — в Политике обработки персональных данных и разделе 10 полной редакции.</p>
+        <h3>8. Ответственность</h3>
+        <p>Сервис предоставляется «как есть». Оператор не отвечает за косвенные убытки и решения, принятые на основе ответов. Права потребителя, предусмотренные законом, сохраняются.</p>
+        <h3>9. Изменения</h3>
+        <p>Новая редакция публикуется на сайте; продолжение использования Сервиса означает согласие с ней.</p>
+        <p style="margin-top: 16px; font-size: 0.88rem;">Полная редакция (юридически обязательная): <a href="terms.html">Пользовательское соглашение — полный текст</a>.</p>
       </div>
       <div data-tos-lang="en">
-        <h3>1. Political independence</h3>
-        <p>GameTranslator is an independent project. We do not support or represent the interests of any state, political force or military bloc.</p>
-        <h3>2. No sanctions or restrictions</h3>
-        <p>The service applies no sanctions, restrictions or blocks to any country, region, language or community. Access to translations is provided to all users without geographic or political exceptions.</p>
-        <h3>3. No censorship</h3>
-        <p>We do not censor the material that is translated. Game terms, names, references and content are processed as-is, without ideological edits or omissions.</p>
-        <h3>4. Accuracy</h3>
-        <p>Translations are generated by AI and may contain errors. The service is provided "as is"; we recommend verifying against official localization.</p>
+        <p style="color: var(--accent-2); margin-bottom: 14px;"><strong>Short edition.</strong> The <a href="terms.html">full edition</a> is legally binding and opens as a separate page.</p>
+        <h3>1. About the Service</h3>
+        <p>GameTranslator is an information and reference service that searches for and compares variants of game terms in different localizations using public sources and AI. It is not an official game localization and is not affiliated with the game’s developers or publishers.</p>
+        <h3>2. Acceptance</h3>
+        <p>Clicking “Accept” after ticking the consent box, or using the Service, means that you accept these Terms and the Personal Data Processing Policy. If you do not agree, do not use the Service.</p>
+        <h3>3. Ethical principles</h3>
+        <p><strong>Political independence:</strong> we do not represent the interests of any state or political bloc. <strong>No discrimination:</strong> access is not restricted by country, language or community, except where the law requires a restriction. <strong>No ideological censorship:</strong> we do not edit translations for political reasons.</p>
+        <h3>4. Prohibited actions</h3>
+        <p>Violating the law or third parties’ rights, circumventing limits and protection systems, mass automation of queries, entering third parties’ personal data without a basis, using the Service for fraud, spam or distribution of prohibited information.</p>
+        <h3>5. AI answers</h3>
+        <p>Answers are generated automatically and may contain errors. The Service is provided “as is”; for important decisions verify against the official localization and sources.</p>
+        <h3>6. Paid features</h3>
+        <p>Plans and prices are indicated on the website. Payment is processed by the payment provider; access is activated after payment confirmation. Refunds are made in accordance with the law and section 9 of the full edition.</p>
+        <h3>7. Personal data</h3>
+        <p>We process the data necessary for the Service to operate: technical information, query text, contact details provided when contacting us or paying. See the Personal Data Processing Policy and section 10 of the full edition for details.</p>
+        <h3>8. Liability</h3>
+        <p>The Service is provided “as is”. The Operator is not liable for indirect losses or for decisions made on the basis of answers. Statutory consumer rights remain unaffected.</p>
+        <h3>9. Amendments</h3>
+        <p>A new edition is published on the website; continued use of the Service constitutes consent to it.</p>
+        <p style="margin-top: 16px; font-size: 0.88rem;">Full edition (legally binding): <a href="terms.html">Terms of Service — full text</a>.</p>
       </div>
     </div>
+    <label class="tos-consent" for="tosConsent">
+      <input type="checkbox" id="tosConsent">
+      <span class="tos-consent-text"><span data-tos-lang="ru">Я принимаю <a href="terms.html">Пользовательское соглашение</a> и <a href="privacy.html">Политику обработки персональных данных</a>.</span><span data-tos-lang="en">I accept the <a href="terms.html">Terms of Service</a> and the <a href="privacy.html">Personal Data Processing Policy</a>.</span></span>
+    </label>
     <div class="modal-actions">
       <button id="tosDecline" class="btn-secondary" data-i18n="tos_decline">Отклонить</button>
-      <button id="tosAccept" class="btn-primary" data-i18n="tos_accept">Принять</button>
+      <button id="tosAccept" class="btn-primary" data-i18n="tos_accept" disabled>Принять</button>
     </div>
   </div>
 </div>
@@ -602,6 +633,6 @@
 </div>
 
 <script src="assets/chat.js?v=1.2.2"></script>
-<script src="assets/app.js?v=1.2.2"></script>
+<script src="assets/app.js?v=1.2.3"></script>
 </body>
 </html>

@@ -1,15 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024" role="img" aria-label="GameTranslator">
   <title>GameTranslator</title>
   <rect width="100" height="100" rx="20" fill="#0A0A11"/>
-  <!-- Речевая плашка: перевод -->
-  <path fill="#EAEAF3" d="M39 15h22a9 9 0 0 1 9 9v9a9 9 0 0 1-9 9h-4.6l-6.4 8-6.4-8H39a9 9 0 0 1-9-9v-9a9 9 0 0 1 9-9Z"/>
-  <!-- Двусторонняя стрелка перевода -->
-  <path d="M43 28h14" fill="none" stroke="#0A0A11" stroke-width="3" stroke-linecap="round"/>
-  <path d="m44.6 24.2 3.8 3.8-3.8 3.8M55.4 24.2l-3.8 3.8 3.8 3.8" fill="none" stroke="#0A0A11" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Геймпад -->
-  <path fill="#9184FF" d="M14 66c0-11 7.5-16 17-16h38c9.5 0 17 5 17 16 0 10-8 16-16 12l-8-4H38l-8 4c-8 4-16-2-16-12Z"/>
-  <!-- Крестовина и кнопки -->
-  <path fill="#0A0A11" d="M27 63h3.2v-3.2h3.2V63h3.2v3.2h-3.2v3.2h-3.2v-3.2H27Z"/>
-  <circle cx="67" cy="64" r="2.4" fill="#0A0A11"/>
-  <circle cx="73.5" cy="64" r="2.4" fill="#0A0A11"/>
+
+  <mask id="gt-cut">
+    <rect width="100" height="100" fill="#fff"/>
+    <path d="M46 20v14l12-7Z" fill="#000"/>
+    <path fill="#000" d="M33 60h3v-3h3v3h3v3h-3v3h-3v-3h-3Z"/>
+    <circle cx="63" cy="63" r="2.2" fill="#000"/>
+    <circle cx="69" cy="63" r="2.2" fill="#000"/>
+  </mask>
+
+  <g mask="url(#gt-cut)">
+    <!-- Речевая плашка: перевод -->
+    <path fill="#EAEAF3" d="M42 14h16a8 8 0 0 1 8 8v10a8 8 0 0 1-8 8h-3.4l-5.6 7-5.6-7H42a8 8 0 0 1-8-8V22a8 8 0 0 1 8-8Z"/>
+    <!-- Геймпад: корпус и две ручки -->
+    <g fill="#9184FF">
+      <circle cx="27" cy="70" r="12"/>
+      <circle cx="73" cy="70" r="12"/>
+      <rect x="24" y="52" width="52" height="22" rx="10"/>
+    </g>
+  </g>
 </svg>

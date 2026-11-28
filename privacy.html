@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ru" data-title-ru="Политика обработки персональных данных — GameTranslator" data-title-en="Personal Data Processing Policy — GameTranslator">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- CSP в meta — потому что GitHub Pages не отдаёт заголовки (дубль _headers). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https: http://localhost:3000 http://127.0.0.1:3000; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>Политика обработки персональных данных — GameTranslator</title>
+<meta name="description" content="Политика в отношении обработки персональных данных GameTranslator: какие данные обрабатываются, зачем, кому передаются, сколько хранятся и какие права есть у пользователя.">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="GameTranslator">
+<meta property="og:title" content="Политика обработки персональных данных — GameTranslator">
+<meta property="og:description" content="Какие данные обрабатывает GameTranslator, с какими целями, кому передаёт, сколько хранит и как реализовать свои права.">
+<meta property="og:url" content="https://game-translator-leonid.netlify.app/privacy.html">
+<meta property="og:image" content="https://game-translator-leonid.netlify.app/logo.png">
+<link rel="canonical" href="https://game-translator-leonid.netlify.app/privacy.html">
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/logo-192.png">
+<link rel="stylesheet" href="assets/about.css?v=1.1.1">
+<link rel="stylesheet" href="assets/terms.css?v=1.0.0">
+</head>
+<body>
+
+<header>
+  <nav class="nav">
+    <div class="logo">
+      <svg class="logo-mark" viewBox="0 0 100 100" role="img" aria-label="GameTranslator" focusable="false">
+        <rect x="3" y="3" width="94" height="94" rx="22" fill="none" stroke="var(--accent)" stroke-width="5"/>
+        <mask id="gtm"><rect width="100" height="100" fill="#fff"/><path d="M46 20v14l12-7Z" fill="#000"/><path fill="#000" d="M33 60h3v-3h3v3h3v3h-3v3h-3v-3h-3Z"/><circle cx="63" cy="63" r="2.2" fill="#000"/><circle cx="69" cy="63" r="2.2" fill="#000"/></mask>
+        <g mask="url(#gtm)">
+          <path fill="currentColor" d="M42 14h16a8 8 0 0 1 8 8v10a8 8 0 0 1-8 8h-3.4l-5.6 7-5.6-7H42a8 8 0 0 1-8-8V22a8 8 0 0 1 8-8Z"/>
+          <g fill="var(--accent)"><circle cx="27" cy="70" r="12"/><circle cx="73" cy="70" r="12"/><rect x="24" y="52" width="52" height="22" rx="10"/></g>
+        </g>
+      </svg>
+      GameTranslator<span class="dot">.</span><span class="year-badge">© 2026</span>
+    </div>
+    <div class="lang-toggle" role="group" aria-label="Язык документа / Document language">
+      <button type="button" data-lang-btn="ru" aria-pressed="true">RU</button>
+      <button type="button" data-lang-btn="en" aria-pressed="false">EN</button>
+    </div>
+    <a href="about.html" class="back-btn"><span data-terms-lang="ru">О проекте</span><span data-terms-lang="en">About</span></a>
+    <a href="index.html" class="back-btn"><span data-terms-lang="ru">← На главную</span><span data-terms-lang="en">← Back to home</span></a>
+  </nav>
+</header>
+
+<main>
+  <div class="hero-about">
+    <h1><span data-terms-lang="ru">Политика обработки персональных данных</span><span data-terms-lang="en">Personal Data Processing Policy</span></h1>
+    <p><span data-terms-lang="ru">Коротко и по делу: какие данные обрабатываются, зачем, кому передаются и как реализовать свои права. Документ — часть прототипа и заполняется реквизитами вместе с Пользовательским соглашением.</span><span data-terms-lang="en">Straight to the point: what data we process, why, to whom it is transferred and how to exercise your rights. This document is part of the prototype and is filled in with details together with the Terms of Service.</span></p>
+    <div class="doc-meta">
+      <span><span data-terms-lang="ru">Редакция:</span><span data-terms-lang="en">Revision:</span> <strong><span data-terms-lang="ru"><span class="ph">[ДАТА РЕДАКЦИИ]</span></span><span data-terms-lang="en"><span class="ph">[REVISION DATE]</span></span></strong></span>
+      <span><span data-terms-lang="ru">Вступает в силу:</span><span data-terms-lang="en">Effective:</span> <strong><span data-terms-lang="ru"><span class="ph">[ДАТА ВСТУПЛЕНИЯ В СИЛУ]</span></span><span data-terms-lang="en"><span class="ph">[EFFECTIVE DATE]</span></span></strong></span>
+      <span><span data-terms-lang="ru">Версия:</span><span data-terms-lang="en">Version:</span> <strong><span data-terms-lang="ru"><span class="ph">[ВЕРСИЯ]</span></span><span data-terms-lang="en"><span class="ph">[VERSION]</span></span></strong></span>
+    </div>
+    <div class="doc-note">
+      <span data-terms-lang="ru"><strong>Заготовка документа.</strong> Оператор пока не зарегистрирован, поэтому наименование, реквизиты, юрисдикция и сроки оставлены пропусками (квадратные скобки).</span>
+      <span data-terms-lang="en"><strong>Document template.</strong> The Operator is not yet registered, so the name, details, jurisdiction and time limits are left as blanks (square brackets).</span>
+    </div>
+  </div>
+
+  <!-- ============ РУССКАЯ РЕДАКЦИЯ ============ -->
+  <article data-terms-lang="ru">
+
+    <nav class="toc" aria-label="Оглавление">
+      <h2>Оглавление</h2>
+      <ol>
+        <li><a href="#p1">Общие положения</a></li>
+        <li><a href="#p2">Какие данные обрабатываются</a></li>
+        <li><a href="#p3">Правовые основания</a></li>
+        <li><a href="#p4">Цели обработки</a></li>
+        <li><a href="#p5">Принципы обработки</a></li>
+        <li><a href="#p6">Передача данных и трансграничная передача</a></li>
+        <li><a href="#p7">Сроки хранения и удаление</a></li>
+        <li><a href="#p8">Cookies и локальное хранилище</a></li>
+        <li><a href="#p9">Права субъекта данных</a></li>
+        <li><a href="#p10">Меры защиты</a></li>
+        <li><a href="#p11">Несовершеннолетние</a></li>
+        <li><a href="#p12">Изменение Политики</a></li>
+        <li><a href="#p13">Контакты и реквизиты</a></li>
+      </ol>
+    </nav>
+
+    <p>Настоящая Политика в отношении обработки персональных данных (далее — «Политика») определяет порядок обработки персональных данных и меры по обеспечению их безопасности, применяемые Оператором при использовании Сайта GameTranslator и его функций (далее — «Сервис»).</p>
+
+    <h2 id="p1">1. Общие положения</h2>
+    <p>1.1. Оператор — <span class="ph">[ОПЕРАТОР: наименование / ФИО индивидуального предпринимателя или физического лица]</span>, контакты указаны в разделе 13.</p>
+    <p>1.2. Политика применяется к данным, которые Оператор получает при использовании Сервиса, обращении в поддержку и оплате платных функций (если они предоставляются).</p>
+    <p>1.3. Политика составлена с учётом общепризнанных принципов обработки данных (законность, минимизация, ограничение целей, ограничение срока хранения, конфиденциальность и целостность) и применимого Законодательства: <span class="ph">[указать применимое законодательство о защите данных — например, GDPR, 152-ФЗ или иное]</span>.</p>
+    <p>1.4. Пользователь может использовать Сервис без указания имени и адреса электронной почты; часть функций предполагает обработку данных, описанных в разделе 2.</p>
+    <p>1.5. Термины «Пользователь», «Сайт», «Сервис» используются в значениях, определённых Пользовательским соглашением.</p>
+
+    <h2 id="p2">2. Какие данные обрабатываются</h2>
+    <p>2.1. Технические данные: IP-адрес, сведения о браузере, устройстве и языке интерфейса, дата и время обращения, идентификаторы в локальном хранилище браузера.</p>
+    <p>2.2. Данные запросов: текст, который Пользователь вводит в Сервис (игра, объект, языки, сообщения в мини-чате), и записи личного глоссария — в объёме, введённом самим Пользователем.</p>
+    <p>2.3. Контактные данные: адрес электронной почты и номер телефона, если Пользователь сообщает их при обращении в поддержку или при оплате.</p>
+    <p>2.4. Платёжные данные: обрабатываются платёжным провайдером; Оператор не получает и не хранит номера банковских карт.</p>
+    <p>2.5. Оператор не обрабатывает специальные категории персональных данных (о здоровье, политических взглядах, религии и т. п.) и не преследует цели их получения. Пользователю не следует вводить такие сведения в Сервис.</p>
+
+    <h2 id="p3">3. Правовые основания</h2>
+    <p>3.1. Согласие Пользователя — для обработки, требующей согласия (например, при обращении в поддержку или при отдельном согласии на трансграничную передачу).</p>
+    <p>3.2. Исполнение договора — предоставление функций Сервиса, оказание платных функций.</p>
+    <p>3.3. Законные интересы Оператора в пределах, допускаемых Законодательством, — обеспечение безопасности, предотвращение злоупотреблений, защита прав.</p>
+    <p>3.4. Исполнение обязанностей, предусмотренных Законодательством, — при наличии таких обязанностей.</p>
+
+    <h2 id="p4">4. Цели обработки</h2>
+    <ul>
+      <li>предоставление функций Сервиса и формирование ответов;</li>
+      <li>связь с Пользователем, ответы на обращения и поддержка;</li>
+      <li>обеспечение безопасности и предотвращение злоупотреблений, защита от чрезмерной нагрузки;</li>
+      <li>улучшение качества Сервиса на основе обезличенных данных;</li>
+      <li>исполнение требований Законодательства.</li>
+    </ul>
+
+    <h2 id="p5">5. Принципы обработки</h2>
+    <p>5.1. Обрабатываются только данные, необходимые для целей из раздела 4; избыточные данные не собираются.</p>
+    <p>5.2. Данные хранятся не дольше, чем это необходимо для целей обработки, с учётом сроков из раздела 7.</p>
+    <p>5.3. Оператор не принимает на основе автоматизированной обработки решений, порождающих юридические последствия для Пользователя.</p>
+
+    <h2 id="p6">6. Передача данных и трансграничная передача</h2>
+    <p>6.1. Данные передаются третьим лицам в объёме, необходимом для предоставления функций: хостинг, провайдеры моделей искусственного интеллекта (для обработки запросов), поисковые сервисы, платёжный провайдер.</p>
+    <p>6.2. Возможна трансграничная передача данных: <span class="ph">[указать страны и провайдеров]</span>. Такая передача осуществляется с соблюдением требований Законодательства о трансграничной передаче.</p>
+    <p>6.3. Оператор не продаёт персональные данные и не передаёт их третьим лицам для собственного маркетинга.</p>
+    <p>6.4. Перечень привлекаемых лиц: <span class="ph">[перечень обработчиков / ссылка на перечень]</span>.</p>
+
+    <h2 id="p7">7. Сроки хранения и удаление</h2>
+    <p>7.1. Данные хранятся в течение срока <span class="ph">[срок хранения]</span> либо до достижения целей обработки, отзыва согласия или удаления по запросу Пользователя, если иное не предусмотрено Законодательством.</p>
+    <p>7.2. Данные, хранящиеся в браузере (настройки, история поиска, глоссарий), могут быть удалены Пользователем самостоятельно — очисткой данных сайта в браузере.</p>
+
+    <h2 id="p8">8. Cookies и локальное хранилище</h2>
+    <p>8.1. Сервис использует локальное хранилище браузера (localStorage) и, если необходимо, файлы cookie для сохранения настроек интерфейса, темы, статуса согласия, истории поиска, личного глоссария и статуса тарифа.</p>
+    <p>8.2. Аналитические и рекламные трекеры третьих лиц: <span class="ph">[не используются / используются — перечислить]</span>.</p>
+    <p>8.3. Отключение локального хранилища и cookie может ограничить работу отдельных функций.</p>
+
+    <h2 id="p9">9. Права субъекта данных</h2>
+    <p>9.1. Пользователь вправе: получить информацию об обработке своих данных; требовать их уточнения, исправления, ограничения обработки или удаления; отозвать согласие; возражать против обработки, основанной на законных интересах; получить данные в машиночитаемом виде (если применимо); обратиться с жалобой в компетентный надзорный орган.</p>
+    <p>9.2. Запрос направляется на адрес <span class="ph">[адрес электронной почты для запросов по персональным данным]</span> и рассматривается в срок <span class="ph">[срок ответа]</span>.</p>
+    <p>9.3. Надзорный орган: <span class="ph">[наименование и адрес надзорного органа]</span>.</p>
+
+    <h2 id="p10">10. Меры защиты</h2>
+    <p>Оператор принимает необходимые правовые, организационные и технические меры для защиты данных от неправомерного доступа, уничтожения, изменения, блокирования и распространения: ограничение доступа, шифрование каналов передачи, минимизация собираемых данных, защита от типовых веб-атак.</p>
+
+    <h2 id="p11">11. Несовершеннолетние</h2>
+    <p>Сервис не предназначен для лиц младше <span class="ph">[минимальный возраст]</span> лет. Если Пользователь не достиг этого возраста, использование Сервиса допускается только с согласия законного представителя.</p>
+
+    <h2 id="p12">12. Изменение Политики</h2>
+    <p>12.1. Оператор вправе изменять Политику. Новая редакция публикуется на Сайте с указанием даты и вступает в силу с этой даты, если не указано иное.</p>
+    <p>12.2. Действующая редакция всегда доступна по адресу Сайт/privacy.html.</p>
+
+    <h2 id="p13">13. Контакты и реквизиты</h2>
+    <ul>
+      <li>Оператор: <span class="ph">[наименование / ФИО]</span></li>
+      <li>Регистрационные данные: <span class="ph">[ИНН / регистрационный номер]</span></li>
+      <li>Адрес: <span class="ph">[адрес]</span></li>
+      <li>Адрес электронной почты: <span class="ph">[адрес электронной почты]</span></li>
+      <li>Ответственный за обработку персональных данных: <span class="ph">[ФИО, контакты]</span></li>
+    </ul>
+
+    <nav class="doc-footer-nav no-print" aria-label="Навигация по сайту">
+      <a href="index.html">Главная</a>
+      <a href="about.html">О проекте</a>
+      <a href="terms.html">Пользовательское соглашение</a>
+      <span class="current">Политика ПД</span>
+      <a href="https://github.com/Leonid4D/GameTranslator" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+  </article>
+
+  <!-- ============ АНГЛИЙСКАЯ РЕДАКЦИЯ ============ -->
+  <article data-terms-lang="en">
+    <nav class="toc" aria-label="Table of contents">
+      <h2>Table of contents</h2>
+      <ol>
+        <li><a href="#u1">General provisions</a></li>
+        <li><a href="#u2">What data is processed</a></li>
+        <li><a href="#u3">Legal grounds</a></li>
+        <li><a href="#u4">Purposes of processing</a></li>
+        <li><a href="#u5">Processing principles</a></li>
+        <li><a href="#u6">Data transfer and cross-border transfer</a></li>
+        <li><a href="#u7">Retention and deletion</a></li>
+        <li><a href="#u8">Cookies and local storage</a></li>
+        <li><a href="#u9">Rights of the data subject</a></li>
+        <li><a href="#u10">Security measures</a></li>
+        <li><a href="#u11">Minors</a></li>
+        <li><a href="#u12">Changes to this Policy</a></li>
+        <li><a href="#u13">Contacts and details</a></li>
+      </ol>
+    </nav>
+
+    <p>This Personal Data Processing Policy (the “Policy”) sets out how personal data is processed and what security measures the Operator applies when the GameTranslator website and its features (the “Service”) are used.</p>
+
+    <h2 id="u1">1. General provisions</h2>
+    <p>1.1. The Operator — <span class="ph">[OPERATOR: name / full name of a sole trader or individual]</span>; contact details are given in section 13.</p>
+    <p>1.2. This Policy applies to data the Operator receives when the Service is used, when support is contacted and when paid features are purchased (if they are offered).</p>
+    <p>1.3. This Policy is drafted on the basis of generally recognised data processing principles (lawfulness, minimisation, purpose limitation, storage limitation, confidentiality and integrity) and the applicable Legislation: <span class="ph">[specify the applicable data protection law — e.g. GDPR, 152-FZ or other]</span>.</p>
+    <p>1.4. The User may use the Service without providing a name or email address; some features involve the processing of the data described in section 2.</p>
+    <p>1.5. The terms “User”, “Website” and “Service” have the meanings defined in the Terms of Service.</p>
+
+    <h2 id="u2">2. What data is processed</h2>
+    <p>2.1. Technical data: IP address, browser, device and interface language information, date and time of access, identifiers in the browser’s local storage.</p>
+    <p>2.2. Query data: text entered by the User into the Service (game, object, languages, mini-chat messages) and personal glossary entries — to the extent entered by the User.</p>
+    <p>2.3. Contact data: email address and phone number, if the User provides them when contacting support or paying.</p>
+    <p>2.4. Payment data: processed by the payment provider; the Operator does not receive or store bank card numbers.</p>
+    <p>2.5. The Operator does not process special categories of personal data (health, political views, religion, etc.) and does not seek to obtain them. The User should not enter such information into the Service.</p>
+
+    <h2 id="u3">3. Legal grounds</h2>
+    <p>3.1. The User’s consent — for processing that requires consent (for example, when contacting support or where separate consent for cross-border transfer is required).</p>
+    <p>3.2. Performance of a contract — providing Service features and paid features.</p>
+    <p>3.3. The Operator’s legitimate interests to the extent permitted by the Legislation — security, prevention of abuse, protection of rights.</p>
+    <p>3.4. Compliance with obligations imposed by the Legislation — where such obligations exist.</p>
+
+    <h2 id="u4">4. Purposes of processing</h2>
+    <ul>
+      <li>providing Service features and generating answers;</li>
+      <li>communicating with the User, responding to enquiries and support;</li>
+      <li>ensuring security and preventing abuse, protection from excessive load;</li>
+      <li>improving the quality of the Service based on anonymised data;</li>
+      <li>compliance with the requirements of the Legislation.</li>
+    </ul>
+
+    <h2 id="u5">5. Processing principles</h2>
+    <p>5.1. Only the data necessary for the purposes in section 4 is processed; excessive data is not collected.</p>
+    <p>5.2. Data is stored no longer than necessary for the purposes of processing, taking into account the periods in section 7.</p>
+    <p>5.3. The Operator does not make automated decisions that produce legal effects for the User.</p>
+
+    <h2 id="u6">6. Data transfer and cross-border transfer</h2>
+    <p>6.1. Data is transferred to third parties to the extent necessary to provide features: hosting, artificial intelligence model providers (for query processing), search services, payment provider.</p>
+    <p>6.2. Cross-border transfer of data is possible: <span class="ph">[specify countries and providers]</span>. Such transfer is carried out in compliance with the Legislation on cross-border transfer.</p>
+    <p>6.3. The Operator does not sell personal data and does not transfer it to third parties for their own marketing.</p>
+    <p>6.4. List of engaged processors: <span class="ph">[list of processors / link to the list]</span>.</p>
+
+    <h2 id="u7">7. Retention and deletion</h2>
+    <p>7.1. Data is stored for the period of <span class="ph">[retention period]</span> or until the purposes of processing are achieved, consent is withdrawn or deletion is requested by the User, unless otherwise provided by the Legislation.</p>
+    <p>7.2. Data stored in the browser (settings, search history, glossary) can be deleted by the User independently by clearing the site data in the browser.</p>
+
+    <h2 id="u8">8. Cookies and local storage</h2>
+    <p>8.1. The Service uses browser local storage (localStorage) and, where necessary, cookies to save interface settings, theme, consent status, search history, personal glossary and plan status.</p>
+    <p>8.2. Third-party analytics and advertising trackers: <span class="ph">[not used / used — list them]</span>.</p>
+    <p>8.3. Disabling local storage and cookies may limit the operation of certain features.</p>
+
+    <h2 id="u9">9. Rights of the data subject</h2>
+    <p>9.1. The User has the right to: obtain information about the processing of their data; request its clarification, correction, restriction of processing or deletion; withdraw consent; object to processing based on legitimate interests; receive the data in a machine-readable format (where applicable); lodge a complaint with the competent supervisory authority.</p>
+    <p>9.2. A request is sent to <span class="ph">[email address for personal data requests]</span> and is reviewed within <span class="ph">[response period]</span>.</p>
+    <p>9.3. Supervisory authority: <span class="ph">[name and address of the supervisory authority]</span>.</p>
+
+    <h2 id="u10">10. Security measures</h2>
+    <p>The Operator takes the necessary legal, organisational and technical measures to protect data from unlawful access, destruction, modification, blocking and dissemination: access restriction, encryption of transmission channels, minimisation of collected data and protection against common web attacks.</p>
+
+    <h2 id="u11">11. Minors</h2>
+    <p>The Service is not intended for persons under <span class="ph">[minimum age]</span>. If the User is below that age, use of the Service is permitted only with the consent of a legal representative.</p>
+
+    <h2 id="u12">12. Changes to this Policy</h2>
+    <p>12.1. The Operator may amend this Policy. A new edition is published on the Website indicating the date and comes into force on that date, unless otherwise stated.</p>
+    <p>12.2. The current edition is always available at Website/privacy.html.</p>
+
+    <h2 id="u13">13. Contacts and details</h2>
+    <ul>
+      <li>Operator: <span class="ph">[name / full name]</span></li>
+      <li>Registration details: <span class="ph">[tax ID / registration number]</span></li>
+      <li>Address: <span class="ph">[address]</span></li>
+      <li>Email address: <span class="ph">[email address]</span></li>
+      <li>Data protection contact: <span class="ph">[name, contacts]</span></li>
+    </ul>
+
+    <nav class="doc-footer-nav no-print" aria-label="Site navigation">
+      <a href="index.html">Home</a>
+      <a href="about.html">About</a>
+      <a href="terms.html">Terms of Service</a>
+      <span class="current">Privacy Policy</span>
+      <a href="https://github.com/Leonid4D/GameTranslator" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+  </article>
+</main>
+
+<footer>
+  <p><span data-terms-lang="ru">© 2026 GameTranslator — проект об адаптивном переводе в играх. Русская редакция документов имеет преимущественную силу.</span><span data-terms-lang="en">© 2026 GameTranslator — a project about adaptive game translation. The Russian editions of the documents prevail.</span></p>
+</footer>
+
+<script src="assets/terms.js?v=1.0.1"></script>
+</body>
+</html>
