@@ -130,7 +130,7 @@ const config = {
         maxReplyChars: num(process.env.CHAT_MAX_REPLY_CHARS, 2000),
         rateWindowMs: num(process.env.CHAT_RATE_WINDOW_MS, 60000),
         rateMax: num(process.env.CHAT_RATE_MAX, 12),
-        dailyPerIp: num(process.env.CHAT_DAILY_PER_IP, 150),
+        dailyPerIp: num(process.env.CHAT_DAILY_PER_IP, 5),
         // Пусто — берём LLM_MODEL. Можно задать более дешёвую модель для чата.
         model: String(process.env.CHAT_MODEL || '').trim(),
     },
@@ -1672,6 +1672,10 @@ function sanitizeFetchedHtml($, parsedUrl) {
     $('base').remove();
     $('head').prepend(`<base href="${parsedUrl.origin}${parsedUrl.pathname}">`);
 
+    // Внутренние якоря (#…) в srcdoc-iframe открыли бы чужую страницу вместо
+    // перехода к заголовку — оставляем текст, но убираем переход.
+    $('a[href^="#"]').removeAttr('href');
+
     // Формы из iframe никуда не отправляются.
     $('form').removeAttr('action').removeAttr('method');
 }
@@ -1717,6 +1721,377 @@ async function fetchPublicPage(rawUrl, targetLang) {
     }
 
     throw new Error('Слишком много перенаправлений.');
+}
+
+/* =========================================================
+   МЕДИАВИКИ-ВИКИ (Fandom, Википедия): HTML ЧЕРЕЗ API
+   =========================================================
+   Обычную страницу /wiki/… Fandom отдаёт только браузеру: Cloudflare
+   показывает JS-челлендж «Just a moment...», и серверный GET получает 403.
+   MediaWiki API (/api.php) для ботов открыт, поэтому вики-адреса грузим
+   через action=parse — он возвращает уже отрендеренный HTML статьи. */
+
+// У Fandom API лежит в /api.php, у Википедии — в /w/api.php.
+const WIKI_API_PATHS = [
+    { suffix: 'fandom.com', apiPath: '/api.php' },
+    { suffix: 'wikia.org', apiPath: '/api.php' },
+    { suffix: 'wikipedia.org', apiPath: '/w/api.php' },
+];
+
+function wikiApiPathForHost(hostname) {
+    const host = String(hostname || '').toLowerCase();
+    for (const { suffix, apiPath } of WIKI_API_PATHS) {
+        if (host === suffix || host.endsWith(`.${suffix}`)) return apiPath;
+    }
+    return null;
+}
+
+// https://game.fandom.com/wiki/Название_страницы -> { pageTitle, apiUrl, pageUrl }
+function parseWikiPageUrl(rawUrl) {
+    let parsedUrl;
+    try {
+        parsedUrl = new URL(String(rawUrl || ''));
+    } catch {
+        return null;
+    }
+    if (parsedUrl.protocol !== 'https:' && parsedUrl.protocol !== 'http:') return null;
+
+    const apiPath = wikiApiPathForHost(parsedUrl.hostname);
+    if (!apiPath) return null;
+
+    let pageTitle = '';
+    const pageMatch = parsedUrl.pathname.match(/^\/wiki\/(.+)$/);
+    if (pageMatch) {
+        try {
+            pageTitle = decodeURIComponent(pageMatch[1]);
+        } catch {
+            return null; // битый процентный код в адресе
+        }
+    } else if (/^\/w\/index\.php$/.test(parsedUrl.pathname)) {
+        pageTitle = parsedUrl.searchParams.get('title') || '';
+    }
+    pageTitle = pageTitle.replace(/_/g, ' ').trim();
+    if (!pageTitle) return null;
+
+    return {
+        host: parsedUrl.hostname,
+        pageTitle,
+        // По http вики отдала бы редирект — ходим сразу по https.
+        apiUrl: `https://${parsedUrl.hostname}${apiPath}`,
+        pageUrl: `https://${parsedUrl.hostname}${parsedUrl.pathname}${parsedUrl.search}`,
+    };
+}
+
+function escapeHtmlText(value) {
+    return String(value === undefined || value === null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+// Свой стиль вместо CSS вики: внешние стили в iframe всё равно не загрузить,
+// а без него таблицы и инфобоксы разъезжаются.
+const WIKI_ARTICLE_CSS = `
+:root { color-scheme: light dark; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 24px 20px 48px; background: #fff; color: #1f2328;
+  font: 16px/1.65 -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  overflow-wrap: break-word;
+}
+.gt-wiki-article { max-width: 860px; margin: 0 auto; }
+h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 1.2rem; }
+h2 { font-size: 1.35rem; margin: 1.8rem 0 .6rem; }
+h3 { font-size: 1.15rem; margin: 1.4rem 0 .5rem; }
+p { margin: .7rem 0; }
+a { color: #1a5fd0; }
+img { max-width: 100%; height: auto; }
+figure { margin: 1rem 0; }
+table { border-collapse: collapse; margin: 1rem 0; max-width: 100%; display: block; overflow-x: auto; }
+th, td { border: 1px solid #d6d9de; padding: 6px 10px; vertical-align: top; }
+blockquote { margin: 1rem 0; padding: .4rem 1rem; border-left: 3px solid #d6d9de; color: #57606a; }
+aside.portable-infobox {
+  float: right; width: 300px; margin: 0 0 1rem 1.5rem; padding: 12px;
+  border: 1px solid #d6d9de; border-radius: 8px; font-size: .92rem;
+}
+@media (max-width: 640px) {
+  body { padding: 16px 14px 32px; }
+  aside.portable-infobox { float: none; width: auto; margin: 0 0 1rem; }
+}
+@media (prefers-color-scheme: dark) {
+  body { background: #0d1117; color: #e6edf3; }
+  th, td { border-color: #30363d; }
+  aside.portable-infobox { border-color: #30363d; background: #161b22; }
+  blockquote { border-left-color: #30363d; color: #9aa4b2; }
+  a { color: #6cb6ff; }
+}
+`;
+
+function buildWikiArticleHtml(wiki, payload) {
+    const displayTitle = String(payload.displaytitle || '');
+    const plainTitle =
+        displayTitle.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim() || wiki.pageTitle;
+    const rawContent = String(payload.text || '');
+
+    // Готовим тело статьи: убираем оглавление и подставляем ленивые картинки.
+    const $content = cheerio.load(rawContent, null, false);
+    // Оглавление вики состоит из ссылок #…: в iframe с srcdoc они уводят на
+    // чужую страницу, а не к заголовку, поэтому в превью оно не нужно.
+    $content('#toc, .toc').remove();
+    // Fandom прячет настоящий адрес картинки в data-src, а в src кладёт
+    // прозрачный GIF-плейсхолдер — иначе галерея остаётся пустой.
+    $content('img[data-src]').each((i, elem) => {
+        const $img = $content(elem);
+        const src = $img.attr('src') || '';
+        if (!src || src.startsWith('data:')) $img.attr('src', $img.attr('data-src'));
+    });
+    const content = $content.html();
+
+    return [
+        '<!DOCTYPE html>',
+        '<html>',
+        '<head>',
+        '<meta charset="utf-8">',
+        '<meta name="viewport" content="width=device-width, initial-scale=1">',
+        `<title>${escapeHtmlText(plainTitle)}</title>`,
+        `<style>${WIKI_ARTICLE_CSS}</style>`,
+        '</head>',
+        '<body>',
+        '<article class="gt-wiki-article">',
+        `<h1 class="gt-wiki-title">${displayTitle || escapeHtmlText(plainTitle)}</h1>`,
+        content,
+        '</article>',
+        '</body>',
+        '</html>',
+    ].join('\n');
+}
+
+async function fetchWikiArticle(wiki) {
+    // Хост API резолвим и проверяем так же, как обычную страницу (SSRF).
+    const apiUrl = await assertPublicUrl(wiki.apiUrl);
+
+    const response = await axios.get(apiUrl.href, {
+        params: {
+            action: 'parse',
+            page: wiki.pageTitle,
+            prop: 'text|displaytitle',
+            format: 'json',
+            formatversion: 2,
+            redirects: 1,
+            // Без ссылок «править раздел» — в превью они не нужны.
+            disableeditsection: 1,
+        },
+        timeout: 20000,
+        maxContentLength: MAX_PROXY_HTML_BYTES,
+        maxRedirects: 0,
+        lookup: safeLookup,
+        headers: { 'User-Agent': BROWSER_UA, Accept: 'application/json' },
+        validateStatus: () => true,
+    });
+
+    if (response.status !== 200) {
+        const error = new Error(`вики-API ответил HTTP ${response.status}`);
+        error.wikiApiUnavailable = true;
+        throw error;
+    }
+
+    let data = response.data;
+    if (typeof data === 'string') {
+        try {
+            data = JSON.parse(data);
+        } catch {
+            const error = new Error('вики-API вернул не JSON');
+            error.wikiApiUnavailable = true;
+            throw error;
+        }
+    }
+
+    if (data && data.error) {
+        const code = String(data.error.code || '');
+        if (code === 'missingtitle' || code === 'invalidtitle' || code === 'nosuchpageid') {
+            const notFound = new Error(`Страницы «${wiki.pageTitle}» нет на вики ${wiki.host}.`);
+            notFound.permanent = true;
+            throw notFound;
+        }
+        const error = new Error(`вики-API вернул ошибку: ${data.error.info || code || 'неизвестно'}`);
+        error.wikiApiUnavailable = true;
+        throw error;
+    }
+
+    const parse = data && data.parse;
+    if (!parse || typeof parse.text !== 'string') {
+        const error = new Error('вики-API вернул неожиданный ответ');
+        error.wikiApiUnavailable = true;
+        throw error;
+    }
+
+    return { text: parse.text, displaytitle: parse.displaytitle || '' };
+}
+
+// Единая загрузка: вики-адреса идут через API, остальные — обычным GET.
+// Возвращает готовый HTML и адрес страницы для абсолютизации ссылок.
+async function loadPageForTranslation(rawUrl, targetLang) {
+    const wiki = parseWikiPageUrl(rawUrl);
+
+    if (wiki) {
+        try {
+            const article = await fetchWikiArticle(wiki);
+            return { html: buildWikiArticleHtml(wiki, article), parsedUrl: new URL(wiki.pageUrl) };
+        } catch (error) {
+            if (error?.permanent) throw error;
+            // API недоступен (блокировка, таймаут) — пробуем как обычный сайт.
+            console.warn('[proxy-translate] Вики-API недоступен:', error?.message || error);
+        }
+    }
+
+    const { response, parsedUrl } = await fetchPublicPage(rawUrl, targetLang);
+
+    const contentType = String(response.headers['content-type'] || '');
+    if (contentType && !contentType.includes('text/html')) {
+        const error = new Error('Страница не является HTML — перевод невозможен.');
+        error.statusCode = 415;
+        throw error;
+    }
+
+    return { html: String(response.data), parsedUrl };
+}
+
+// Понятный текст вместо «Request failed with status code 403».
+function describePageFetchError(error) {
+    const response = error?.response;
+    const status = Number(response?.status) || 0;
+    const body = typeof response?.data === 'string' ? response.data : '';
+    const headers = response?.headers || {};
+
+    const cloudflare =
+        Boolean(headers['cf-mitigated']) ||
+        /just a moment|cf-browser-verification|cf-challenge|attention required|checking your browser/i.test(body);
+    if (cloudflare) {
+        return 'сайт закрыт от автоматических запросов (Cloudflare) — такую страницу можно открыть только в браузере.';
+    }
+    if (status === 403) return 'сайт запретил доступ (HTTP 403).';
+    if (status === 404) return 'страница не найдена (HTTP 404).';
+    if (status === 429) return 'сайт ограничил частоту запросов (HTTP 429), попробуйте позже.';
+    if (status) return `сайт ответил HTTP ${status}.`;
+    if (error?.code === 'ECONNABORTED' || error?.code === 'ETIMEDOUT') return 'сайт не ответил вовремя.';
+    return String(error?.message || 'неизвестная ошибка.');
+}
+
+/* =========================================================
+   ПРОКСИ КАРТИНОК С CDN, КОТОРЫЕ ТРЕБУЮТ REFERER
+   =========================================================
+   Fandom-хранилище (static.wikia.nocookie.net) отдаёт файл только при
+   непустом Referer, иначе 403 + CORP: same-origin. Наш iframe показа
+   работает в песочнице без allow-same-origin (так требует security-тест),
+   поэтому браузер шлёт запросы картинок без Referer — и они не грузятся.
+   Такие картинки отдаём через свой прокси, подставляя Referer страницы. */
+
+const IMAGE_PROXY_HOSTS = new Set([
+    'static.wikia.nocookie.net',
+    'images.wikia.nocookie.net',
+    'upload.wikimedia.org',
+]);
+const IMAGE_PROXY_MAX_BYTES = 5 * 1024 * 1024;
+const IMAGE_PROXY_MAX_HOPS = 2;
+const IMAGE_PROXY_TTL_MS = 30 * 60 * 1000;
+const IMAGE_PROXY_CACHE_MAX_BYTES = 8 * 1024 * 1024;
+
+// url -> { body, contentType, expires }
+const imageProxyCache = new Map();
+let imageProxyCacheBytes = 0;
+
+function imageNeedsProxy(value) {
+    try {
+        const url = new URL(String(value || ''));
+        if (url.protocol !== 'https:') return false;
+        return IMAGE_PROXY_HOSTS.has(url.hostname.toLowerCase());
+    } catch {
+        return false;
+    }
+}
+
+function imageProxyFromCache(url) {
+    const hit = imageProxyCache.get(url);
+    if (!hit) return null;
+    if (hit.expires < Date.now()) {
+        imageProxyCacheBytes -= hit.body.length;
+        imageProxyCache.delete(url);
+        return null;
+    }
+    return hit;
+}
+
+function imageProxyToCache(url, entry) {
+    const existing = imageProxyCache.get(url);
+    if (existing) imageProxyCacheBytes -= existing.body.length;
+    imageProxyCache.set(url, { ...entry, expires: Date.now() + IMAGE_PROXY_TTL_MS });
+    imageProxyCacheBytes += entry.body.length;
+
+    // Не даём кэшу расти бесконечно: выкидываем самые старые записи.
+    for (const [key, value] of imageProxyCache) {
+        if (imageProxyCacheBytes <= IMAGE_PROXY_CACHE_MAX_BYTES) break;
+        imageProxyCache.delete(key);
+        imageProxyCacheBytes -= value.body.length;
+    }
+}
+
+// Скачивает картинку с подставленным Referer страницы.
+async function downloadImage(rawUrl, referer) {
+    let current = rawUrl;
+
+    for (let hop = 0; hop <= IMAGE_PROXY_MAX_HOPS; hop += 1) {
+        const parsedUrl = await assertPublicUrl(current);
+        if (!imageNeedsProxy(parsedUrl.href)) {
+            throw new Error('этот адрес картинки не проксируется.');
+        }
+
+        const response = await axios.get(parsedUrl.href, {
+            // Меньше 10 секунд: на Netlify free функция обрывается на ~10 с,
+            // лучше вернуть понятную ошибку, чем таймаут платформы.
+            timeout: 8000,
+            maxContentLength: IMAGE_PROXY_MAX_BYTES,
+            maxRedirects: 0,
+            // Картинки уже сжаты: без распаковки нет риска gzip-бомбы.
+            decompress: false,
+            responseType: 'arraybuffer',
+            lookup: safeLookup,
+            validateStatus: () => true,
+            headers: {
+                'User-Agent': BROWSER_UA,
+                Accept: 'image/avif,image/webp,image/*,*/*;q=0.8',
+                'Accept-Encoding': 'identity',
+                ...(referer ? { Referer: referer } : {}),
+            },
+        });
+
+        if (response.status >= 300 && response.status < 400) {
+            const location = response.headers.location;
+            if (!location) throw new Error(`хранилище ответило ${response.status} без адреса перенаправления.`);
+            current = new URL(location, parsedUrl).href;
+            continue;
+        }
+
+        if (response.status !== 200) {
+            const error = new Error(`хранилище картинок ответило HTTP ${response.status}.`);
+            error.statusCode = 502;
+            throw error;
+        }
+
+        const encoding = String(response.headers['content-encoding'] || 'identity').toLowerCase();
+        if (encoding !== 'identity') throw new Error('хранилище отдало сжатый ответ.');
+
+        const contentType = String(response.headers['content-type'] || '').toLowerCase();
+        if (!contentType.startsWith('image/')) throw new Error('ответ не является картинкой.');
+
+        const body = Buffer.from(response.data);
+        if (!body.length) throw new Error('хранилище вернуло пустой файл.');
+        if (body.length > IMAGE_PROXY_MAX_BYTES) throw new Error('картинка слишком большая.');
+
+        return { body, contentType };
+    }
+
+    throw new Error('слишком много перенаправлений при загрузке картинки.');
 }
 
 /* =========================================================
@@ -1846,6 +2221,8 @@ app.use((req, res, next) => {
 
 const translateLimiter = rateLimit();
 const proxyLimiter = rateLimit({ max: Math.max(5, Math.floor(config.rateLimit.max / 4)) });
+// Картинок на странице много, поэтому лимит заметно мягче, чем у страниц.
+const imageProxyLimiter = rateLimit({ max: Math.max(120, config.rateLimit.max * 8) });
 const suggestLimiter = rateLimit({ max: Math.max(30, config.rateLimit.max * 2) });
 // Чат: свой лимитер (12/мин на IP по умолчанию) + отдельная суточная квота.
 const chatLimiter = rateLimit({ windowMs: config.chat.rateWindowMs, max: config.chat.rateMax });
@@ -2265,15 +2642,12 @@ app.post('/api/proxy-translate', proxyLimiter, async (req, res) => {
     }
 
     try {
-        // Редиректы обрабатываются вручную: каждый хоп проверяется на SSRF.
-        const { response, parsedUrl } = await fetchPublicPage(url.trim(), targetLang.slice(0, 12));
+        // Вики-страницы берём через MediaWiki API (Cloudflare не пускает сервер
+        // на /wiki/…), остальные — обычным GET с ручной обработкой редиректов:
+        // каждый хоп проверяется на SSRF.
+        const { html, parsedUrl } = await loadPageForTranslation(url.trim(), targetLang.slice(0, 12));
 
-        const contentType = String(response.headers['content-type'] || '');
-        if (contentType && !contentType.includes('text/html')) {
-            return res.status(415).json({ error: 'Страница не является HTML — перевод невозможен.' });
-        }
-
-        const $ = cheerio.load(String(response.data));
+        const $ = cheerio.load(html);
 
         // Абсолютизируем ресурсы до очистки.
         $('img[src], link[href], source[src], video[poster]').each((i, elem) => {
@@ -2305,14 +2679,36 @@ app.post('/api/proxy-translate', proxyLimiter, async (req, res) => {
         // Скрипты, обработчики и javascript:-ссылки в наш iframe не попадают.
         sanitizeFetchedHtml($, parsedUrl);
 
-        // Переводим заголовок страницы (если LLM доступна)
+        // Картинки с CDN, которые не отдают файл без Referer, заворачиваем
+        // в свой прокси: из srcdoc-iframe Referer не отправляется.
+        const apiBase = `${req.protocol}://${req.get('host')}`;
+        const refererUrl = `${parsedUrl.origin}${parsedUrl.pathname}`;
+        $('img[src]').each((i, elem) => {
+            const $img = $(elem);
+            const value = $img.attr('src');
+            if (!value || !imageNeedsProxy(value)) return;
+            $img.removeAttr('srcset');
+            $img.attr(
+                'src',
+                `${apiBase}/api/proxy-image?url=${encodeURIComponent(value)}&ref=${encodeURIComponent(refererUrl)}`
+            );
+        });
+
+        // Переводим заголовок страницы (если LLM доступна). У вики-статьи тот же
+        // перевод подставляем в <h1>, иначе шапка остаётся на языке оригинала.
         const title = $('title').text().trim();
         if (title) {
             try {
                 const translatedTitle = await callLlm(
                     `Переведи заголовок веб-страницы на язык "${targetLang}". Ответь только переводом, без кавычек и пояснений.\n\n${title}`
                 );
-                $('title').text(String(translatedTitle.content).replace(/^\s*["«]|["»]\s*$/g, '').slice(0, 200));
+                const titleText = String(translatedTitle.content)
+                    .replace(/^\s*["«]|["»]\s*$/g, '')
+                    .slice(0, 200);
+                $('title').text(titleText);
+                if (titleText.trim() && $('h1.gt-wiki-title').length) {
+                    $('h1.gt-wiki-title').text(titleText);
+                }
             } catch (titleError) {
                 console.warn('[proxy-translate] Не удалось перевести заголовок:', titleError?.message || titleError);
             }
@@ -2328,9 +2724,50 @@ app.post('/api/proxy-translate', proxyLimiter, async (req, res) => {
         );
         res.type('html').send($.html());
     } catch (error) {
-        const message = error?.message || 'неизвестная ошибка';
+        const message = error?.isAxiosError
+            ? describePageFetchError(error)
+            : error?.message || 'неизвестная ошибка';
         console.error('[proxy-translate] Ошибка:', message);
-        return res.status(502).json({ error: `Не удалось загрузить страницу: ${message}` });
+        return res.status(error?.statusCode || 502).json({ error: `Не удалось загрузить страницу: ${message}` });
+    }
+});
+
+/* ---------- /api/proxy-image ---------- */
+
+app.get('/api/proxy-image', imageProxyLimiter, async (req, res) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url : '';
+    if (!imageNeedsProxy(rawUrl)) {
+        return res.status(400).json({ error: 'Этот адрес картинки не проксируется.' });
+    }
+
+    // Referer страницы — подставляем только origin, чтобы в заголовок не попал
+    // произвольный мусор из параметра.
+    let referer = '';
+    try {
+        const parsedRef = new URL(String(req.query.ref || ''));
+        if (parsedRef.protocol === 'https:' || parsedRef.protocol === 'http:') {
+            referer = `${parsedRef.origin}/`;
+        }
+    } catch {
+        /* без Referer CDN ответит 403 — это увидит только сам запрос */
+    }
+
+    const cached = imageProxyFromCache(rawUrl);
+    if (cached) {
+        res.set('Content-Type', cached.contentType);
+        res.set('Cache-Control', 'public, max-age=3600');
+        return res.send(cached.body);
+    }
+
+    try {
+        const image = await downloadImage(rawUrl, referer);
+        imageProxyToCache(rawUrl, image);
+        res.set('Content-Type', image.contentType);
+        res.set('Cache-Control', 'public, max-age=3600');
+        return res.send(image.body);
+    } catch (error) {
+        console.error('[proxy-image] Ошибка:', error?.message || error);
+        return res.status(error?.statusCode || 502).json({ error: 'Не удалось загрузить картинку.' });
     }
 });
 
@@ -2491,6 +2928,18 @@ module.exports.helpers = {
     cache,
     cacheGet,
     cacheSet,
+    // Прокси-перевод: разбор вики-ссылок и понятные ошибки загрузки.
+    parseWikiPageUrl,
+    wikiApiPathForHost,
+    buildWikiArticleHtml,
+    describePageFetchError,
+    loadPageForTranslation,
+    fetchWikiArticle,
+    // Прокси картинок для CDN, требующих Referer.
+    imageNeedsProxy,
+    imageProxyFromCache,
+    imageProxyToCache,
+    downloadImage,
     rateLimit,
     normalizeResults,
     // Мини-чат: экспортируем для юнит-тестов и отладки.

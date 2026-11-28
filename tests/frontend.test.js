@@ -73,6 +73,24 @@ test('app.js санитайзит разметку и поддерживает �
     assert.match(source, /class="toast"|className = 'toast'/);
 });
 
+test('списки автодополнения закрываются кликом мимо поля, Tab и Escape', () => {
+    const source = read('assets/app.js');
+    // Клик вне поля ловит обработчик документа, а не только blur.
+    assert.match(source, /addEventListener\('pointerdown'/);
+    assert.match(source, /if \(!gameInput\.parentElement\.contains\(target\)\) hideHistory\(\)/);
+    assert.match(source, /if \(!objectInput\.parentElement\.contains\(target\)\) closeSuggest\(\)/);
+    // Поздний ответ /api/suggest не раскрывает список после ухода из поля.
+    assert.match(source, /function closeSuggest\(\)/);
+    assert.match(source, /document\.activeElement !== objectInput/);
+    assert.match(source, /suggestSeq/);
+    // Escape закрывает оба списка.
+    assert.match(source, /hideHistory\(\);\s*closeSuggest\(\);/);
+    // Прокручиваемые списки не должны попадать в Tab-порядок.
+    const html = read('index.html');
+    assert.match(html, /id="historyDropdown"[^>]*tabindex="-1"/);
+    assert.match(html, /id="suggestDropdown"[^>]*tabindex="-1"/);
+});
+
 test('в разметке у языковых чипов есть коды языков', () => {
     const html = read('index.html');
     const chips = [...html.matchAll(/class="lang-chip[^"]*"(?:\s+data-code="([a-z]{2})")?/g)];

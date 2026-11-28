@@ -1197,7 +1197,7 @@ async function searchTerm(forceRefresh = false) {
   saveToHistory(game);
   updateURL({ game, obj, subproject, langs, tone, isPro });
   hideHistory();
-  hideSuggest();
+  closeSuggest(); // заодно снимаем отложенный запрос подсказок
 
   const ck = cacheKey({ game, obj, subproject, langs, tone, isPro, glossary });
 
@@ -1386,6 +1386,14 @@ gameInput.addEventListener('input', () => {
   if (gameInput.value.trim()) hideHistory();
   else showHistory();
 });
+// Уход из поля (Tab, программный перенос фокуса) закрывает историю. При клике
+// по пункту списка фокус уходит «в пустоту» (relatedTarget === null), поэтому
+// такой blur список не прячет — иначе медленный клик терял бы mouseup/click.
+// Клик мышью мимо поля обрабатывает document-level pointerdown ниже.
+gameInput.addEventListener('blur', (event) => {
+  const next = event.relatedTarget;
+  if (next && !gameInput.parentElement.contains(next)) hideHistory();
+});
 historyDropdown.addEventListener('click', (e) => {
   const item = e.target.closest('.history-item');
   if (!item) return;
@@ -1403,9 +1411,32 @@ historyDropdown.addEventListener('click', (e) => {
 const suggestDropdown = document.getElementById('suggestDropdown');
 let suggestTimer = null;
 let suggestController = null;
+let suggestSeq = 0;
+
+// Снимает и отложенный, и уже отправленный запрос. Без этого ответ /api/suggest,
+// пришедший после клика мимо поля, снова раскрывал список — и он «залипал».
+function cancelSuggestRequest() {
+  clearTimeout(suggestTimer);
+  suggestTimer = null;
+  suggestSeq += 1;
+  if (suggestController) {
+    suggestController.abort();
+    suggestController = null;
+  }
+}
+
+function closeSuggest() {
+  cancelSuggestRequest();
+  hideSuggest();
+}
 
 function renderSuggestions(items) {
   if (!suggestDropdown) return;
+  // Фокус уже мог уйти из поля, пока летел запрос: тогда список не показываем.
+  if (document.activeElement !== objectInput) {
+    hideSuggest();
+    return;
+  }
   if (!Array.isArray(items) || items.length === 0) {
     hideSuggest();
     return;
@@ -1427,31 +1458,39 @@ function renderSuggestions(items) {
 async function fetchSuggestions(query) {
   const game = gameInput.value.trim();
   if (!game || query.length < 2) {
-    hideSuggest();
+    closeSuggest();
     return;
   }
 
+  const seq = ++suggestSeq;
   try {
     if (suggestController) suggestController.abort();
     suggestController = new AbortController();
 
     const url = `${API_BASE}/api/suggest?q=${encodeURIComponent(query)}&game=${encodeURIComponent(game)}`;
     const response = await fetch(url, { signal: suggestController.signal });
+    if (seq !== suggestSeq) return; // ответ уже неактуален
     if (!response.ok) {
       hideSuggest();
       return;
     }
     const data = await response.json();
+    if (seq !== suggestSeq) return; // устаревший ответ не должен перебивать новый
+    // Пока запрос летел, пользователь мог уйти из поля — список не раскрываем.
+    if (document.activeElement !== objectInput) {
+      hideSuggest();
+      return;
+    }
     renderSuggestions(data && data.suggestions);
   } catch {
     // Запрос отменён или сеть недоступна — молча прячем подсказки.
-    hideSuggest();
+    if (seq === suggestSeq) hideSuggest();
   }
 }
 
 objectInput.addEventListener('input', () => {
   const query = objectInput.value.trim();
-  clearTimeout(suggestTimer);
+  cancelSuggestRequest();
   if (query.length < 2) {
     hideSuggest();
     return;
@@ -1460,9 +1499,11 @@ objectInput.addEventListener('input', () => {
 });
 
 // Подсказки идут в потоке разметки и не перекрывают чипы языков/кнопку поиска.
-// Небольшая задержка нужна, чтобы клик по соседнему элементу успел завершиться.
-objectInput.addEventListener('blur', () => {
-  setTimeout(hideSuggest, 120);
+// Tab в другое поле закрывает список; клик мимо поля ловит pointerdown ниже.
+// При клике по пункту списка blur не прячет список: выбор делает mousedown.
+objectInput.addEventListener('blur', (event) => {
+  const next = event.relatedTarget;
+  if (next && !objectInput.parentElement.contains(next)) closeSuggest();
 });
 
 if (suggestDropdown) {
@@ -1471,13 +1512,27 @@ if (suggestDropdown) {
     if (!item) return;
     e.preventDefault(); // не отдаём фокус и не успеваем спрятать список
     objectInput.value = item.dataset.title || '';
-    hideSuggest();
+    closeSuggest();
     updateStepState(objectInput, step2);
     objectInput.focus();
   });
 }
-objectInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') hideSuggest();
+
+// Клик в любое место вне поля закрывает списки. Раньше у истории не было
+// ни blur, ни обработчика документа, поэтому она висела до выбора пункта,
+// а подсказки мог заново раскрыть поздний ответ /api/suggest.
+document.addEventListener('pointerdown', (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  if (!gameInput.parentElement.contains(target)) hideHistory();
+  if (!objectInput.parentElement.contains(target)) closeSuggest();
+}, true);
+
+// Escape закрывает списки, даже когда фокус уже не в поле ввода.
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  hideHistory();
+  closeSuggest();
 });
 
 /* =========================================================

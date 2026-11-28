@@ -23,6 +23,11 @@ const {
     rateLimit,
     SUPPORTED_LANGS,
     PROMPT_VERSION,
+    parseWikiPageUrl,
+    wikiApiPathForHost,
+    buildWikiArticleHtml,
+    describePageFetchError,
+    imageNeedsProxy,
 } = app.helpers;
 
 /* ---------- языки ---------- */
@@ -250,4 +255,93 @@ test('rateLimit возвращает 429 после исчерпания лим�
 
 test('PROMPT_VERSION задана', () => {
     assert.match(PROMPT_VERSION, /^v\d/);
+});
+
+/* ---------- вики-страницы: загрузка через MediaWiki API ---------- */
+
+test('parseWikiPageUrl разбирает ссылку Fandom', () => {
+    const wiki = parseWikiPageUrl('https://abilitywars-roblox.fandom.com/wiki/Lava');
+    assert.ok(wiki);
+    assert.equal(wiki.host, 'abilitywars-roblox.fandom.com');
+    assert.equal(wiki.pageTitle, 'Lava');
+    assert.equal(wiki.apiUrl, 'https://abilitywars-roblox.fandom.com/api.php');
+});
+
+test('parseWikiPageUrl превращает подчёркивания в пробелы и знает про Википедию', () => {
+    const fandom = parseWikiPageUrl('https://cyberpunk.fandom.com/wiki/Johnny_Silverhand');
+    assert.equal(fandom.pageTitle, 'Johnny Silverhand');
+
+    const wiki = parseWikiPageUrl('https://en.wikipedia.org/wiki/Lava');
+    assert.equal(wiki.apiUrl, 'https://en.wikipedia.org/w/api.php');
+
+    const indexPhp = parseWikiPageUrl('https://en.wikipedia.org/w/index.php?title=Lava');
+    assert.equal(indexPhp.pageTitle, 'Lava');
+});
+
+test('parseWikiPageUrl не берётся за обычные сайты и мусор', () => {
+    assert.equal(parseWikiPageUrl('https://example.com/wiki/Lava'), null);
+    assert.equal(parseWikiPageUrl('https://abilitywars-roblox.fandom.com/f/Lava'), null);
+    assert.equal(parseWikiPageUrl('https://abilitywars-roblox.fandom.com/'), null);
+    assert.equal(parseWikiPageUrl('не-ссылка'), null);
+    assert.equal(parseWikiPageUrl(''), null);
+});
+
+test('wikiApiPathForHost знает API-пути вики', () => {
+    assert.equal(wikiApiPathForHost('abilitywars-roblox.fandom.com'), '/api.php');
+    assert.equal(wikiApiPathForHost('ru.wikipedia.org'), '/w/api.php');
+    assert.equal(wikiApiPathForHost('example.com'), null);
+});
+
+test('buildWikiArticleHtml чистит оглавление и подставляет ленивые картинки', () => {
+    const wiki = parseWikiPageUrl('https://abilitywars-roblox.fandom.com/wiki/Lava');
+    const html = buildWikiArticleHtml(wiki, {
+        displaytitle: '<span class="mw-page-title-main">Lava</span>',
+        text:
+            '<div id="toc" class="toc"><h2>Contents</h2></div>' +
+            '<p>Текст статьи</p>' +
+            '<img src="data:image/gif;base64,R0lGOD" data-src="https://static.wikia.nocookie.net/lava.png" />',
+    });
+
+    assert.doesNotMatch(html, /id="toc"/);
+    assert.match(html, /Текст статьи/);
+    assert.match(html, /src="https:\/\/static\.wikia\.nocookie\.net\/lava\.png"/);
+    assert.doesNotMatch(html, /src="data:image\/gif/);
+    assert.match(html, /<title>Lava<\/title>/);
+    assert.match(html, /gt-wiki-title/);
+});
+
+test('buildWikiArticleHtml экранирует заголовок', () => {
+    const wiki = parseWikiPageUrl('https://abilitywars-roblox.fandom.com/wiki/Lava');
+    const html = buildWikiArticleHtml(wiki, { displaytitle: '<b>Lava</b>', text: '' });
+    assert.match(html, /<title>Lava<\/title>/);
+    assert.match(html, /<h1 class="gt-wiki-title"><b>Lava<\/b><\/h1>/);
+});
+
+/* ---------- понятные ошибки загрузки страницы ---------- */
+
+test('describePageFetchError узнаёт челлендж Cloudflare', () => {
+    const message = describePageFetchError({
+        isAxiosError: true,
+        response: { status: 403, headers: {}, data: '<title>Just a moment...</title>' },
+    });
+    assert.match(message, /Cloudflare/);
+});
+
+test('describePageFetchError объясняет коды и таймаут', () => {
+    assert.match(
+        describePageFetchError({ isAxiosError: true, response: { status: 404, headers: {} } }),
+        /404/
+    );
+    assert.match(describePageFetchError({ isAxiosError: true, code: 'ECONNABORTED' }), /вовремя/);
+});
+
+/* ---------- прокси картинок ---------- */
+
+test('imageNeedsProxy проксирует только https-CDN с Referer-защитой', () => {
+    assert.equal(imageNeedsProxy('https://static.wikia.nocookie.net/a.png'), true);
+    assert.equal(imageNeedsProxy('https://upload.wikimedia.org/a.png'), true);
+    assert.equal(imageNeedsProxy('http://static.wikia.nocookie.net/a.png'), false);
+    assert.equal(imageNeedsProxy('https://example.com/a.png'), false);
+    assert.equal(imageNeedsProxy('javascript:alert(1)'), false);
+    assert.equal(imageNeedsProxy(''), false);
 });

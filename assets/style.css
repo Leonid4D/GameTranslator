@@ -1363,3 +1363,224 @@
   @media print {
     .gtchat { display: none !important; }
   }
+
+/* =====================================================================
+   Палитра «Оверлей» — слой поверх основной таблицы стилей.
+   Спецификация: docs/design/palette.md · токены: docs/design/tokens.css
+
+   Меняются только значения токенов и места с захардкоженным цветом:
+   структура, размеры, отступы и поведение не тронуты.
+   Откат: удалить этот блок или вернуть assets/style.css.bak-palette-*.
+   ===================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* старые имена проекта */
+  --bg: #0A0A11;
+  --bg-alt: #191A25;
+  --card: #12121B;
+  --border: #272838;          /* волосяная линия; контуры — --control */
+  --text: #EAEAF3;
+  --muted: #A4A6BA;
+  --accent: #9184FF;
+  --accent-2: #45E0A0;        /* «успех»: проверено источником */
+  --danger: #FF6B61;
+  --header-bg: rgba(10, 10, 17, 0.88);
+  --banner-bg: rgba(10, 10, 17, 0.97);
+
+  /* токены палитры */
+  --canvas: #0A0A11;
+  --panel: #12121B;
+  --raised: #191A25;
+  --line: #272838;
+  --control: #5F6178;         /* контур ввода — 3.1:1 к panel */
+  --ink: #EAEAF3;
+  --ink-muted: #A4A6BA;
+  --accent-hover: #A79BFF;
+  --accent-tint: #211F33;
+  --on-accent: #0A0A11;
+  --ok: #45E0A0;
+  --ok-tint: #10291F;
+  --warn: #FFB020;
+  --warn-tint: #322511;
+  --bad: #FF6B61;
+  --bad-tint: #371815;
+  --overlay: rgba(5, 5, 9, 0.72);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #F5F6FA;
+  --bg-alt: #ECEFF5;
+  --card: #FFFFFF;
+  --border: #DFE3EA;
+  --text: #11141A;
+  --muted: #555D6B;
+  --accent: #5646D6;
+  --accent-2: #0F7A4A;
+  --danger: #B4372B;
+  --header-bg: rgba(245, 246, 250, 0.88);
+  --banner-bg: rgba(245, 246, 250, 0.97);
+
+  --canvas: #F5F6FA;
+  --panel: #FFFFFF;
+  --raised: #ECEFF5;
+  --line: #DFE3EA;
+  --control: #6F7787;         /* 4.5:1 к panel */
+  --ink: #11141A;
+  --ink-muted: #555D6B;
+  --accent-hover: #4636C4;
+  --accent-tint: #EDEAFF;
+  --on-accent: #FFFFFF;
+  --ok: #0F7A4A;
+  --ok-tint: #E1F3E9;
+  --warn: #8A5900;
+  --warn-tint: #FEE9BC;
+  --bad: #B4372B;
+  --bad-tint: #FBE6E3;
+  --overlay: rgba(17, 20, 26, 0.55);
+}
+
+/* ---------- Хром браузера ---------- */
+html { scrollbar-color: var(--control) transparent; scrollbar-width: thin; }
+body { caret-color: var(--accent); }
+::selection { background: var(--accent-tint); color: var(--text); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--control);
+  border: 3px solid var(--bg);
+  border-radius: 999px;
+}
+
+/* ---------- Контуры органов управления: 3:1, не «волос» ---------- */
+.step-body input,
+.step-body textarea,
+.lang-switcher select,
+.gtchat__input,
+.btn-secondary,
+.btn-glossary,
+.btn-random,
+.btn-copy,
+.gtchat__chip { border-color: var(--control); }
+
+/* ---------- Заливка акцентом: текст всегда читается ---------- */
+.btn-primary,
+.search-btn,
+.search-step.filled .step-badge,
+.pricing-card.popular::before { color: var(--on-accent); }
+.btn-premium { color: var(--on-accent) !important; }
+[data-theme="light"] .btn-premium { color: #FFFFFF !important; }
+.btn-primary:hover,
+.search-btn:hover { background: var(--accent-hover); opacity: 1; }
+.btn-premium:hover { background: var(--accent-hover); }
+
+/* ---------- Выбранные языки и активные вкладки ---------- */
+.lang-chip.active {
+  background: var(--accent-tint);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.search-tab.active { background: var(--accent-tint); border-bottom-color: var(--accent); }
+
+/* ---------- Таблица результата ---------- */
+.answer-box .comparison-table th,
+.answer-box .comparison-table td { border-color: var(--line); }
+.answer-box .comparison-table th { background: var(--raised); }
+tr:hover td { background: var(--accent-tint); }
+td:first-child { color: var(--text); font-weight: 600; }
+.answer-box .comparison-table td:first-child {
+  color: var(--ink-muted);
+  font-weight: 700;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ---------- Заголовки ответа и цена: текст, а не «успех» ---------- */
+.answer-box h1,
+.answer-box h2,
+.answer-box h3,
+.answer-header h3,
+.accent-text,
+.gtchat__diff-now { color: var(--text); }
+.pricing-card .price { color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* ---------- Статусы: слово + форма + цвет ---------- */
+.badge { border-color: var(--control); color: var(--text); }
+.badge-high { color: var(--text); border-color: var(--control); }
+.badge-medium { color: var(--ink-muted); border-color: var(--control); }
+.badge-low { color: var(--ink-muted); border-color: var(--line); }
+.badge-verified { color: var(--ok); border-color: var(--ok); background: var(--ok-tint); }
+.badge-unverified { color: var(--warn); border-color: var(--warn); background: var(--warn-tint); }
+
+/* Уверенность — шкала из трёх точек, а не цвет: это самооценка модели */
+.badge-high,
+.badge-medium,
+.badge-low { display: inline-flex; align-items: center; gap: 6px; }
+.badge-high::before,
+.badge-medium::before,
+.badge-low::before {
+  content: "";
+  flex: none;
+  width: 22px;
+  height: 6px;
+  background-repeat: no-repeat;
+  background-size: 22px 6px;
+  background-image:
+    radial-gradient(circle at 3px 3px, currentColor 0 2.3px, transparent 2.6px),
+    radial-gradient(circle at 11px 3px, currentColor 0 2.3px, transparent 2.6px),
+    radial-gradient(circle at 19px 3px, currentColor 0 2.3px, transparent 2.6px);
+}
+.badge-medium::before {
+  background-image:
+    radial-gradient(circle at 3px 3px, currentColor 0 2.3px, transparent 2.6px),
+    radial-gradient(circle at 11px 3px, currentColor 0 2.3px, transparent 2.6px),
+    radial-gradient(circle at 19px 3px, var(--control) 0 2.3px, transparent 2.6px);
+}
+.badge-low::before {
+  background-image:
+    radial-gradient(circle at 3px 3px, currentColor 0 2.3px, transparent 2.6px),
+    radial-gradient(circle at 11px 3px, var(--control) 0 2.3px, transparent 2.6px),
+    radial-gradient(circle at 19px 3px, var(--control) 0 2.3px, transparent 2.6px);
+}
+.btn-copy.copied { color: var(--ok); border-color: var(--ok); background: var(--ok-tint); }
+
+/* ---------- Мини-чат ---------- */
+.gtchat__msg--user { background: var(--accent-tint); border-color: var(--accent); }
+.gtchat__msg--assistant { background: var(--raised); border-color: var(--line); }
+.gtchat__card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+.gtchat__status--warn,
+.gtchat__quota--empty { color: var(--warn); }
+.gtchat__status--error { color: var(--bad); }
+
+/* ---------- Ошибки и предупреждения ---------- */
+.result-error { color: var(--bad); }
+.toast { background: var(--card); border-color: var(--control); }
+.toast[data-tone="warn"] { border-color: var(--warn); }
+.toast[data-tone="error"] { border-color: var(--bad); color: var(--bad); }
+.tos-banner { background: var(--bad-tint); border-color: var(--bad); color: var(--bad); }
+.tos-banner button { border-color: var(--bad); color: var(--bad); }
+.tos-banner button:hover { background: var(--bad-tint); }
+.modal-overlay { background: var(--overlay); }
+
+/* ---------- Premium ---------- */
+.pricing-card.popular {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  box-shadow: none;
+}
+
+/* ---------- Заголовки модалок и значения, которые были «успехом» ---------- */
+.modal-box h2,
+.modal-content h3,
+.sub-price,
+.answer-box .comparison-table .translation-value { color: var(--text); }
+.sources-box li a:hover { color: var(--accent); }

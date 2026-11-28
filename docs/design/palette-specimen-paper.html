@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Палитра «Глоссарий» — GameTranslator</title>
+<style>
+  /* ============================================================
+     Палитра «Глоссарий» для GameTranslator.
+     Токены ниже — единственный источник цвета на странице.
+     ============================================================ */
+
+  .theme-light {
+    --paper: #F4F0E7;
+    --sheet: #FBF8F1;
+    --sheet-sunk: #EEE8DB;
+    --line: #E2DACA;
+    --line-strong: #877D6C;
+    --ink: #1A1712;
+    --ink-muted: #5C5546;
+    --ink-faint: #857C6A;
+    --mark: #3D2E63;
+    --mark-hover: #2E2250;
+    --mark-press: #241A40;
+    --mark-tint: #ECE7F4;
+    --on-mark: #FBF8F1;
+    --ok: #1E6B48;
+    --ok-tint: #D8E8DC;
+    --warn: #7C4F0D;
+    --warn-tint: #F0DCB2;
+    --bad: #A6331E;
+    --bad-tint: #F2D8D1;
+    --shadow: 0 1px 2px rgba(26, 23, 18, .06), 0 10px 28px -16px rgba(26, 23, 18, .28);
+  }
+
+  .theme-dark {
+    --paper: #14120D;
+    --sheet: #1C1913;
+    --sheet-sunk: #242018;
+    --line: #3A342B;
+    --line-strong: #7E715C;
+    --ink: #EFE9DB;
+    --ink-muted: #A69C89;
+    --ink-faint: #7D7462;
+    --mark: #B3A1E0;
+    --mark-hover: #C9BBEE;
+    --mark-press: #D6CBF4;
+    --mark-tint: #2A2438;
+    --on-mark: #14120D;
+    --ok: #6BC79A;
+    --ok-tint: #1E3329;
+    --warn: #E5B166;
+    --warn-tint: #332A19;
+    --bad: #F0927C;
+    --bad-tint: #3A241E;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px -18px rgba(0, 0, 0, .8);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection { background: var(--mark-tint); color: var(--ink); }
+
+  .doc {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 56px 32px 96px;
+  }
+
+  /* ---------- Текст документа ---------- */
+  .doc-head { max-width: 74ch; }
+  h1 {
+    font-size: clamp(2rem, 3.4vw, 2.9rem);
+    line-height: 1.08;
+    letter-spacing: -.025em;
+    font-weight: 650;
+    text-wrap: balance;
+    margin-bottom: 18px;
+  }
+  .standfirst {
+    font-size: 1.06rem;
+    color: var(--ink-muted);
+    max-width: 66ch;
+  }
+  .standfirst strong { color: var(--ink); font-weight: 600; }
+
+  h2 {
+    font-size: 1.28rem;
+    letter-spacing: -.012em;
+    font-weight: 650;
+    margin-bottom: 8px;
+  }
+  section { padding-top: 56px; }
+  section > h2 { padding-top: 22px; border-top: 1px solid var(--line); }
+  .sec-note {
+    color: var(--ink-muted);
+    font-size: .93rem;
+    max-width: 76ch;
+    margin-bottom: 26px;
+  }
+  .sec-note code, p code, td code, li code {
+    font-family: 'Cascadia Mono', Consolas, monospace;
+    font-size: .86em;
+    color: var(--ink);
+    background: var(--sheet-sunk);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  /* ---------- Навигация ---------- */
+  .nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 6px;
+    font-size: .84rem;
+  }
+  .nav a { color: var(--ink-muted); text-decoration: none; }
+  .nav a:hover { color: var(--ink); }
+  .nav a:focus-visible { outline: 2px solid var(--mark); outline-offset: 3px; border-radius: 2px; }
+
+  /* ---------- Рампа нейтралей ---------- */
+  .ramp {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--sheet);
+  }
+  .ramp > div { padding: 0; border-right: 1px solid var(--line); }
+  .ramp > div:last-child { border-right: 0; }
+  .ramp .chip { height: 76px; }
+  .ramp .meta { padding: 9px 10px 12px; }
+  .ramp .role {
+    display: block;
+    font-size: .64rem;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    font-weight: 600;
+    line-height: 1.3;
+    margin-bottom: 3px;
+  }
+  .ramp .hex {
+    display: block;
+    font-family: 'Cascadia Mono', Consolas, monospace;
+    font-size: .7rem;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ramps { display: grid; gap: 18px; }
+  .ramp-label {
+    font-size: .78rem;
+    color: var(--ink-muted);
+    margin-bottom: 7px;
+    font-weight: 600;
+  }
+  .ramp-label span { font-weight: 400; color: var(--ink-muted); }
+
+  /* ---------- Штампы ---------- */
+  .stamps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  .stamp {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--sheet);
+  }
+  .stamp .swatch {
+    height: 30px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    font-size: .72rem;
+    font-weight: 650;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+  .stamp .body { padding: 12px; font-size: .82rem; color: var(--ink-muted); }
+  .stamp .body b { color: var(--ink); font-weight: 600; display: block; margin-bottom: 3px; }
+  .stamp .pair { display: flex; gap: 6px; margin-top: 10px; }
+  .stamp .mini {
+    font-family: 'Cascadia Mono', Consolas, monospace;
+    font-size: .66rem;
+    color: var(--ink-muted);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 2px 5px;
+    background: var(--paper);
+  }
+
+  /* ---------- Таблицы ---------- */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .88rem;
+  }
+  th {
+    text-align: left;
+    font-size: .64rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    font-weight: 650;
+    padding: 0 14px 9px 0;
+    border-bottom: 1px solid var(--line-strong);
+    white-space: nowrap;
+  }
+  td {
+    padding: 11px 14px 11px 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  td.num, th.num { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; font-family: 'Cascadia Mono', Consolas, monospace; font-size: .8rem; }
+  tr:last-child td { border-bottom: 0; }
+  .sig-dot {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 3px;
+    margin-right: 8px;
+    vertical-align: -1px;
+    border: 1px solid rgba(0,0,0,.12);
+  }
+
+  /* ============================================================
+     Демонстрационные панели: интерфейс в двух темах
+     ============================================================ */
+  .panels {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  .panel {
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: var(--shadow);
+  }
+  .panel--dark { border-color: #38322A; }
+  .panel-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .panel-head .name { font-weight: 650; font-size: .95rem; }
+  .panel-head .hint { margin-left: auto; font-size: .72rem; color: var(--ink-muted); }
+
+  /* Мини-шапка приложения */
+  .appbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+    font-size: .78rem;
+  }
+  .appbar .mark {
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    background: var(--mark);
+    display: grid;
+    place-items: center;
+    color: var(--on-mark);
+    font-weight: 700;
+    font-size: .7rem;
+    flex: none;
+  }
+  .appbar .brand { font-weight: 650; font-size: .85rem; }
+  .appbar .brand i { font-style: normal; color: var(--mark); }
+  .appbar .links { display: flex; gap: 12px; color: var(--ink-muted); margin-left: auto; }
+  .appbar .links a { color: var(--ink-muted); text-decoration: none; }
+  .appbar .links a:hover { color: var(--ink); }
+
+  /* Поиск */
+  .card {
+    background: var(--sheet);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .step { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; }
+  .step + .step { border-top: 1px dashed var(--line); }
+  .step-badge {
+    flex: none;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
+    color: var(--ink-muted);
+    display: grid; place-items: center;
+    font-size: .74rem; font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .step.filled .step-badge { background: var(--mark); border-color: var(--mark); color: var(--on-mark); }
+  .step-body { flex: 1; min-width: 0; }
+  .field-label {
+    display: block;
+    font-size: .62rem;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    font-weight: 650;
+    margin-bottom: 4px;
+  }
+  .input {
+    width: 100%;
+    background: var(--paper);
+    border: 1px solid var(--line-strong);
+    border-radius: 7px;
+    padding: 7px 10px;
+    color: var(--ink);
+    font: inherit;
+    font-size: .85rem;
+  }
+  .input::placeholder { color: var(--ink-muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .chip-lang {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    padding: 3px 10px 3px 9px;
+    font-size: .76rem;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  .chip-lang .code {
+    font-size: .62rem;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    font-weight: 650;
+  }
+  .chip-lang[aria-pressed="true"] {
+    background: var(--mark);
+    border-color: var(--mark);
+    color: var(--on-mark);
+  }
+  .chip-lang[aria-pressed="true"] .code { color: var(--on-mark); opacity: .8; }
+
+  .btn {
+    font: inherit;
+    font-size: .84rem;
+    font-weight: 650;
+    border-radius: 8px;
+    padding: 9px 16px;
+    border: 1px solid transparent;
+    cursor: pointer;
+  }
+  .btn-primary { background: var(--mark); color: var(--on-mark); }
+  .btn-primary:hover { background: var(--mark-hover); }
+  .btn-ghost { background: transparent; border-color: var(--line-strong); color: var(--ink); }
+  .btn-ghost:hover { background: var(--sheet-sunk); }
+  .btn:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+  .is-focus { outline: 2px solid var(--mark); outline-offset: 2px; }
+
+  .row-actions { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+  .row-actions .btn-primary { flex: 1; }
+  .pro { display: flex; align-items: center; gap: 6px; font-size: .76rem; color: var(--ink-muted); }
+  .pro .box { width: 13px; height: 13px; border: 1px solid var(--line-strong); border-radius: 3px; }
+
+  /* Результат */
+  .result-title { display: flex; align-items: baseline; gap: 8px; margin: 20px 0 10px; }
+  .result-title h3 { font-size: .98rem; letter-spacing: -.01em; font-weight: 650; }
+  .result-title .term { color: var(--mark); }
+  .result-title .tag {
+    margin-left: auto;
+    font-size: .64rem;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 2px 8px;
+  }
+  .tbl { font-size: .8rem; }
+  .tbl th { padding-bottom: 6px; font-size: .58rem; letter-spacing: .07em; }
+  .tbl td { padding: 8px 10px 8px 0; }
+  .tbl .lang {
+    font-size: .66rem;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  .tbl .official { font-weight: 600; display: block; }
+  .tbl .alt { display: block; color: var(--ink-muted); font-size: .95em; margin-top: 1px; }
+  .tbl .alt::before { content: "иначе: "; color: inherit; }
+  .tbl .alt:empty { display: none; }
+
+  /* Уверенность — шкала, не цвет */
+  .meter { display: inline-flex; align-items: center; gap: 3px; }
+  .meter i {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--line-strong);
+    display: block;
+  }
+  .meter i.on { background: var(--ink); }
+  .meter-label {
+    font-size: .62rem;
+    color: var(--ink-muted);
+    margin-left: 5px;
+    white-space: nowrap;
+  }
+
+  /* Значки проверки */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: .64rem;
+    font-weight: 650;
+    border-radius: 999px;
+    padding: 2px 8px 2px 6px;
+    border: 1px solid currentColor;
+    white-space: nowrap;
+  }
+  .pill svg { width: 9px; height: 9px; flex: none; }
+  .pill--ok { color: var(--ok); background: var(--ok-tint); }
+  .pill--warn { color: var(--warn); background: var(--warn-tint); }
+  .pill--bad { color: var(--bad); background: var(--bad-tint); }
+  .pill--quiet { color: var(--ink-muted); border-color: var(--line-strong); background: var(--paper); }
+
+  .sources { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .sources .cap {
+    font-size: .6rem;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    font-weight: 650;
+    margin-bottom: 6px;
+  }
+  .sources a {
+    display: block;
+    font-size: .78rem;
+    color: var(--mark);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--mark) 35%, transparent);
+    text-underline-offset: 3px;
+    padding: 2px 0;
+  }
+  .sources a:hover { text-decoration-color: currentColor; }
+  .sources a:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; border-radius: 2px; }
+  .sources .host { color: var(--ink-muted); }
+
+  /* Чат */
+  .chat { margin-top: 16px; }
+  .chat .card { padding: 12px 14px; }
+  .chat .msg { font-size: .8rem; color: var(--ink); }
+  .chat .meta-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .chat .who {
+    font-size: .6rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    font-weight: 650;
+  }
+
+  /* Ошибка и фокус */
+  .note {
+    display: flex;
+    gap: 9px;
+    align-items: flex-start;
+    font-size: .8rem;
+    border: 1px solid var(--bad);
+    background: var(--bad-tint);
+    color: var(--bad);
+    border-radius: 8px;
+    padding: 9px 11px;
+    margin-top: 14px;
+  }
+  .note svg { width: 13px; height: 13px; flex: none; margin-top: 2px; }
+  .note b { font-weight: 650; }
+  .note .fix { margin-top: 4px; display: block; color: var(--bad); }
+  .note .fix a { color: inherit; }
+
+  /* ---------- Правила ---------- */
+  .rules { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .rules h3 {
+    font-size: .72rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    font-weight: 650;
+    margin-bottom: 10px;
+  }
+  .rules ul { list-style: none; }
+  .rules li {
+    position: relative;
+    padding: 8px 0 8px 20px;
+    border-bottom: 1px solid var(--line);
+    font-size: .87rem;
+    color: var(--ink-muted);
+  }
+  .rules li:last-child { border-bottom: 0; }
+  .rules li::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 16px;
+    width: 7px; height: 7px;
+    border-radius: 2px;
+    background: var(--mark);
+  }
+  .rules--no li::before { background: var(--line-strong); }
+  .rules li b { color: var(--ink); font-weight: 600; }
+
+  /* ---------- Альтернативы ---------- */
+  .alts { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .alt-row {
+    display: grid;
+    grid-template-columns: 42px 1fr;
+    gap: 14px;
+    background: var(--sheet);
+    padding: 13px 15px;
+    align-items: center;
+    font-size: .86rem;
+    color: var(--ink-muted);
+  }
+  .alt-row .box { width: 100%; height: 30px; border-radius: 5px; border: 1px solid rgba(0,0,0,.12); }
+  .alt-row b { color: var(--ink); font-weight: 600; }
+
+  footer {
+    margin-top: 64px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    font-size: .78rem;
+    color: var(--ink-muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+  }
+  footer code { font-family: 'Cascadia Mono', Consolas, monospace; font-size: .95em; }
+
+  @media (max-width: 980px) {
+    .panels { grid-template-columns: 1fr; }
+    .rules { grid-template-columns: 1fr; }
+    .ramp { grid-template-columns: repeat(4, 1fr); }
+    .ramp > div:nth-child(4) { border-right: 0; }
+    .ramp > div:nth-child(-n+4) { border-bottom: 1px solid var(--line); }
+    .stamps { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .doc { padding: 32px 18px 64px; }
+    .ramp { grid-template-columns: repeat(2, 1fr); }
+    .ramp > div { border-right: 0 !important; border-bottom: 1px solid var(--line); }
+    .ramp > div:nth-child(2n) { border-right: 0; }
+    .panel { padding: 14px; }
+  }
+
+  /* Таблицы документа на узком экране — в столбец, без потери данных */
+  @media (max-width: 760px) {
+    #semantics table, #contrast table,
+    #semantics tbody, #contrast tbody,
+    #semantics tr, #contrast tr { display: block; }
+    #semantics thead, #contrast thead { display: none; }
+    #semantics tr, #contrast tr { padding: 13px 0; border-bottom: 1px solid var(--line); }
+    #semantics tr:last-child, #contrast tr:last-child { border-bottom: 0; }
+    #semantics td, #contrast td {
+      display: block;
+      border: 0;
+      padding: 0 0 3px;
+      text-align: left;
+    }
+    #semantics td:first-child { font-weight: 650; }
+    #semantics td:nth-child(2) { color: var(--ink-muted); }
+    #semantics td:nth-child(2)::before { content: "носитель: "; }
+    #contrast td.num { display: inline-block; padding: 0 20px 0 0; }
+    #contrast td.num::before {
+      content: "светлая";
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: .68rem;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-right: 6px;
+    }
+    #contrast td.num:nth-child(3)::before { content: "тёмная"; }
+    #contrast td.num:nth-child(4) { display: none; }
+  }
+</style>
+</head>
+<body class="theme-light">
+<div class="doc">
+
+  <header class="doc-head">
+    <nav class="nav" aria-label="Разделы">
+      <a href="#paper">Бумага и тушь</a>
+      <a href="#stamps">Штампы</a>
+      <a href="#semantics">Семантика</a>
+      <a href="#interface">В интерфейсе</a>
+      <a href="#contrast">Контраст</a>
+      <a href="#alternatives">Что отклонил</a>
+      <a href="#rules">Правила</a>
+    </nav>
+    <h1>Палитра «Глоссарий»</h1>
+    <p class="standfirst">
+      GameTranslator — справочный инструмент: он отвечает не «как звучит», а
+      <strong>насколько переводу можно верить</strong>. Поэтому весь цветовой бюджет отдан
+      доверию: тёплая бумага, чернила и три штампа. Уверенность модели, официальность
+      варианта и язык — не цвет, а шкала, начертание и подпись.
+    </p>
+  </header>
+
+  <section id="paper">
+    <h2>Бумага и тушь</h2>
+    <p class="sec-note">
+      Нейтрали тёплые (hue ≈ 40°, chroma ≤ 6%): страница читается как разворот словаря,
+      а не как консоль. Это прямая замена холодному серому GitHub Primer, на котором
+      проект стоит сейчас. Туда же — чернильный акцент вместо ярко-голубого
+      <code>#0969da</code>.
+    </p>
+    <div class="ramps">
+      <div>
+        <div class="ramp-label">Светлая тема <span>— значения и назначение</span></div>
+        <div class="ramp">
+          <div><div class="chip" style="background:#FBF8F1"></div><div class="meta"><span class="role">sheet</span><span class="hex">#FBF8F1</span></div></div>
+          <div><div class="chip" style="background:#F4F0E7"></div><div class="meta"><span class="role">paper</span><span class="hex">#F4F0E7</span></div></div>
+          <div><div class="chip" style="background:#EEE8DB"></div><div class="meta"><span class="role">sunk</span><span class="hex">#EEE8DB</span></div></div>
+          <div><div class="chip" style="background:#E2DACA"></div><div class="meta"><span class="role">line</span><span class="hex">#E2DACA</span></div></div>
+          <div><div class="chip" style="background:#877D6C"></div><div class="meta"><span class="role">line·strong</span><span class="hex">#877D6C</span></div></div>
+          <div><div class="chip" style="background:#5C5546"></div><div class="meta"><span class="role">ink·muted</span><span class="hex">#5C5546</span></div></div>
+          <div><div class="chip" style="background:#3D2E63"></div><div class="meta"><span class="role">mark</span><span class="hex">#3D2E63</span></div></div>
+          <div><div class="chip" style="background:#1A1712"></div><div class="meta"><span class="role">ink</span><span class="hex">#1A1712</span></div></div>
+        </div>
+      </div>
+      <div>
+        <div class="ramp-label">Тёмная тема <span>— та же лестница, ночь и лампа</span></div>
+        <div class="ramp">
+          <div><div class="chip" style="background:#1C1913"></div><div class="meta"><span class="role">sheet</span><span class="hex">#1C1913</span></div></div>
+          <div><div class="chip" style="background:#14120D"></div><div class="meta"><span class="role">paper</span><span class="hex">#14120D</span></div></div>
+          <div><div class="chip" style="background:#242018"></div><div class="meta"><span class="role">sunk</span><span class="hex">#242018</span></div></div>
+          <div><div class="chip" style="background:#3A342B"></div><div class="meta"><span class="role">line</span><span class="hex">#3A342B</span></div></div>
+          <div><div class="chip" style="background:#7E715C"></div><div class="meta"><span class="role">line·strong</span><span class="hex">#7E715C</span></div></div>
+          <div><div class="chip" style="background:#A69C89"></div><div class="meta"><span class="role">ink·muted</span><span class="hex">#A69C89</span></div></div>
+          <div><div class="chip" style="background:#B3A1E0"></div><div class="meta"><span class="role">mark</span><span class="hex">#B3A1E0</span></div></div>
+          <div><div class="chip" style="background:#EFE9DB"></div><div class="meta"><span class="role">ink</span><span class="hex">#EFE9DB</span></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="stamps">
+    <h2>Штампы</h2>
+    <p class="sec-note">
+      Три сигнальных цвета — и только три. Каждый значит ровно одно, поэтому
+      <code>mark</code> никогда не используется для смысла «проверено», а
+      <code>ok</code> никогда не становится декоративным акцентом. Нормальный текст на
+      тинтах держит не ниже 4.9:1 в обеих темах.
+    </p>
+    <div class="stamps">
+      <div class="stamp">
+        <div class="swatch" style="background:var(--ok-tint); color:var(--ok)">Проверено</div>
+        <div class="body">
+          <b>Изумруд · ok</b>
+          Термин подтверждён найденным источником. Единственный зелёный в системе.
+          <div class="pair"><span class="mini" style="color:var(--ok)">#1E6B48</span><span class="mini" style="color:var(--ok)">#6BC79A</span></div>
+        </div>
+      </div>
+      <div class="stamp">
+        <div class="swatch" style="background:var(--warn-tint); color:var(--warn)">Не проверено</div>
+        <div class="body">
+          <b>Охра · warn</b>
+          Вариант предложила модель, источника нет. Темнее старого <code>#d29922</code>: тот на этой бумаге даёт 2.2:1 и не читается.
+          <div class="pair"><span class="mini" style="color:var(--warn)">#7C4F0D</span><span class="mini" style="color:var(--warn)">#E5B166</span></div>
+        </div>
+      </div>
+      <div class="stamp">
+        <div class="swatch" style="background:var(--bad-tint); color:var(--bad)">Ошибка</div>
+        <div class="body">
+          <b>Кирпич · bad</b>
+          Запрос не прошёл: нет сети, лимит, отказ сервера. Кирпич, не алый —
+          чтобы не путался с акцентной тушью.
+          <div class="pair"><span class="mini" style="color:var(--bad)">#A6331E</span><span class="mini" style="color:var(--bad)">#F0927C</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="semantics">
+    <h2>Как цвет несёт смысл</h2>
+    <p class="sec-note">
+      В интерфейсе четыре сущности спорят за внимание: действие, доверие, неуверенность
+      и ошибка. Плюс две, которые цветом не кодируются вообще — иначе таблица
+      превращается в светофор.
+    </p>
+    <table>
+      <thead>
+        <tr><th style="width:190px">Сигнал</th><th style="width:150px">Носитель</th><th>Правило</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><span class="sig-dot" style="background:#3D2E63"></span>Действие, ссылка, выбор</td><td>тёмно-сливовые чернила</td><td>Кнопка, ссылка на источник, выбранный язык, фокус-ринг. Единственный хроматический «голос» интерфейса.</td></tr>
+        <tr><td><span class="sig-dot" style="background:#1E6B48"></span>Проверено источником</td><td>изумруд + галочка</td><td>Значок <b>✓ проверено</b> и только он. Если источник не найден — значка нет вовсе, серый заполнитель не нужен.</td></tr>
+        <tr><td><span class="sig-dot" style="background:#7C4F0D"></span>Предложено моделью</td><td>охра + пустой круг</td><td>Значок <b>○ не проверено</b>, дисклеймер в чате, предупреждение о лимите. Не используется для Premium.</td></tr>
+        <tr><td><span class="sig-dot" style="background:#A6331E"></span>Ошибка</td><td>кирпич + восклицание</td><td>Только отказ операции. Не «низкая уверенность» и не «нет источника»: это не ошибки.</td></tr>
+        <tr><td><span class="sig-dot" style="background:#1A1712"></span>Уверенность</td><td>шкала ●●○ + подпись</td><td>Три точки, заполненные чернилами, рядом слово «высокая/средняя/низкая». Цвет не тратится: уверенность — самооценка модели, а не факт.</td></tr>
+        <tr><td><span class="sig-dot" style="background:#877D6C"></span>Официальный / вариант</td><td>начертание</td><td>Официальный перевод — вес 600; альтернативы — обычные, приглушённые. Языки не окрашиваются: восемь локаль на восемь оттенков убили бы семантику.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="interface">
+    <h2>Палитра в интерфейсе</h2>
+    <p class="sec-note">
+      Один и тот же экран в обеих темах: поиск, результат на четыре локали, источники,
+      мини-чат и отказ сети. Тени мягкие и смещённые, границы полей — не декоративные:
+      контур ввода держит 3:1 к фону.
+    </p>
+    <div class="panels">
+
+      <!-- СВЕТЛАЯ -->
+      <article class="panel theme-light panel--light">
+        <div class="panel-head">
+          <span class="name">Светлая тема</span>
+          <span class="hint">дневная, «разворот словаря»</span>
+        </div>
+        <div class="appbar">
+          <span class="mark">GT</span>
+          <span class="brand">GameTranslator<i>.</i></span>
+          <span class="links"><a href="#interface">Примеры</a><a href="#interface">О проекте</a></span>
+        </div>
+
+        <div class="card">
+          <div class="step filled">
+            <div class="step-badge">1</div>
+            <div class="step-body">
+              <label class="field-label" for="d-game">Игра</label>
+              <input class="input" id="d-game" value="The Witcher 3" readonly>
+            </div>
+          </div>
+          <div class="step filled">
+            <div class="step-badge">2</div>
+            <div class="step-body">
+              <label class="field-label" for="d-term">Термин</label>
+              <input class="input" id="d-term" value="Silver sword" readonly>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-badge">3</div>
+            <div class="step-body">
+              <span class="field-label">Перевод на языки</span>
+              <div class="chips">
+                <span class="chip-lang" aria-pressed="true"><span class="code">ru</span>Русский</span>
+                <span class="chip-lang" aria-pressed="true"><span class="code">en</span>English</span>
+                <span class="chip-lang" aria-pressed="false"><span class="code">de</span>Deutsch</span>
+                <span class="chip-lang" aria-pressed="true"><span class="code">ja</span>日本語</span>
+                <span class="chip-lang" aria-pressed="false"><span class="code">pl</span>Polski</span>
+              </div>
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn btn-primary" type="button">Найти перевод</button>
+            <span class="pro"><span class="box" aria-hidden="true"></span>Pro-режим</span>
+          </div>
+          <div class="row-actions" style="margin-top:8px">
+            <button class="btn btn-ghost is-focus" type="button" style="font-size:.76rem;padding:5px 12px">Фокус-ринг</button>
+            <button class="btn btn-ghost" type="button" style="font-size:.76rem;padding:5px 12px">Мой глоссарий</button>
+          </div>
+        </div>
+
+        <div class="result-title">
+          <h3>Результат для <span class="term">«Silver sword»</span></h3>
+          <span class="tag">4 локали</span>
+        </div>
+        <div class="card" style="padding:12px 14px">
+          <table class="tbl">
+            <thead>
+              <tr><th>Язык</th><th>Перевод</th><th>Уверенность</th><th>Статус</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="lang">ru</td>
+                <td><span class="official">Серебряный меч</span><span class="alt">Серебряный клинок</span></td>
+                <td><span class="meter"><i class="on"></i><i class="on"></i><i class="on"></i><span class="meter-label">высокая</span></span></td>
+                <td><span class="pill pill--ok"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1.5 5.4 4 8l4.5-6"/></svg>проверено</span></td>
+              </tr>
+              <tr>
+                <td class="lang">en</td>
+                <td><span class="official">Silver sword</span><span class="alt"></span></td>
+                <td><span class="meter"><i class="on"></i><i class="on"></i><i class="on"></i><span class="meter-label">высокая</span></span></td>
+                <td><span class="pill pill--ok"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1.5 5.4 4 8l4.5-6"/></svg>проверено</span></td>
+              </tr>
+              <tr>
+                <td class="lang">de</td>
+                <td><span class="official">Silberschwert</span><span class="alt">Silbernes Schwert</span></td>
+                <td><span class="meter"><i class="on"></i><i class="on"></i><i></i><span class="meter-label">средняя</span></span></td>
+                <td><span class="pill pill--warn"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="5" cy="5" r="3.2"/></svg>не проверено</span></td>
+              </tr>
+              <tr>
+                <td class="lang">ja</td>
+                <td><span class="official">銀の剣</span><span class="alt">シルバーソード</span></td>
+                <td><span class="meter"><i class="on"></i><i></i><i></i><span class="meter-label">низкая</span></span></td>
+                <td><span class="pill pill--warn"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="5" cy="5" r="3.2"/></svg>не проверено</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="sources">
+            <div class="cap">Источники контекста</div>
+            <a href="#interface"><span class="host">vedmak.fandom.com</span> — Silver Sword</a>
+            <a href="#interface"><span class="host">en.wikipedia.org</span> — The Witcher 3: Wild Hunt</a>
+          </div>
+        </div>
+
+        <div class="chat">
+          <div class="card">
+            <div class="who">Обсуждение перевода</div>
+            <p class="msg" style="margin-top:6px">В немецкой локализации прилагательное стоит после существительного — в отличие от русского варианта.</p>
+            <div class="meta-row">
+              <span class="pill pill--warn"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="5" cy="5" r="3.2"/></svg>предложено моделью, не проверено источником</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="note" role="status">
+          <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="7" cy="7" r="5.6"/><path d="M7 4.2v3.4M7 9.8v.2"/></svg>
+          <div><b>Не удалось связаться с сервером.</b> Проверьте подключение и повторите запрос.
+            <span class="fix"><a href="#interface">Повторить</a> · результат сохранится в очереди</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- ТЁМНАЯ -->
+      <article class="panel theme-dark panel--dark">
+        <div class="panel-head">
+          <span class="name">Тёмная тема</span>
+          <span class="hint">вечерняя, «лампа на столе»</span>
+        </div>
+        <div class="appbar">
+          <span class="mark">GT</span>
+          <span class="brand">GameTranslator<i>.</i></span>
+          <span class="links"><a href="#interface">Примеры</a><a href="#interface">О проекте</a></span>
+        </div>
+
+        <div class="card">
+          <div class="step filled">
+            <div class="step-badge">1</div>
+            <div class="step-body">
+              <label class="field-label" for="n-game">Игра</label>
+              <input class="input" id="n-game" value="Cyberpunk 2077" readonly>
+            </div>
+          </div>
+          <div class="step filled">
+            <div class="step-badge">2</div>
+            <div class="step-body">
+              <label class="field-label" for="n-term">Термин</label>
+              <input class="input" id="n-term" value="Johnny Silverhand" readonly>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-badge">3</div>
+            <div class="step-body">
+              <span class="field-label">Перевод на языки</span>
+              <div class="chips">
+                <span class="chip-lang" aria-pressed="true"><span class="code">ru</span>Русский</span>
+                <span class="chip-lang" aria-pressed="false"><span class="code">en</span>English</span>
+                <span class="chip-lang" aria-pressed="true"><span class="code">de</span>Deutsch</span>
+                <span class="chip-lang" aria-pressed="false"><span class="code">ja</span>日本語</span>
+                <span class="chip-lang" aria-pressed="false"><span class="code">pl</span>Polski</span>
+              </div>
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn btn-primary" type="button">Найти перевод</button>
+            <span class="pro"><span class="box" aria-hidden="true"></span>Pro-режим</span>
+          </div>
+          <div class="row-actions" style="margin-top:8px">
+            <button class="btn btn-ghost is-focus" type="button" style="font-size:.76rem;padding:5px 12px">Фокус-ринг</button>
+            <button class="btn btn-ghost" type="button" style="font-size:.76rem;padding:5px 12px">Мой глоссарий</button>
+          </div>
+        </div>
+
+        <div class="result-title">
+          <h3>Результат для <span class="term">«Johnny Silverhand»</span></h3>
+          <span class="tag">3 локали</span>
+        </div>
+        <div class="card" style="padding:12px 14px">
+          <table class="tbl">
+            <thead>
+              <tr><th>Язык</th><th>Перевод</th><th>Уверенность</th><th>Статус</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="lang">ru</td>
+                <td><span class="official">Джонни Сильверхенд</span><span class="alt">Джонни Серебряная Рука</span></td>
+                <td><span class="meter"><i class="on"></i><i class="on"></i><i class="on"></i><span class="meter-label">высокая</span></span></td>
+                <td><span class="pill pill--ok"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1.5 5.4 4 8l4.5-6"/></svg>проверено</span></td>
+              </tr>
+              <tr>
+                <td class="lang">de</td>
+                <td><span class="official">Johnny Silverhand</span><span class="alt"></span></td>
+                <td><span class="meter"><i class="on"></i><i class="on"></i><i></i><span class="meter-label">средняя</span></span></td>
+                <td><span class="pill pill--warn"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="5" cy="5" r="3.2"/></svg>не проверено</span></td>
+              </tr>
+              <tr>
+                <td class="lang">ja</td>
+                <td><span class="official">ジョニー・シルバーハンド</span><span class="alt">シルバーハンド</span></td>
+                <td><span class="meter"><i class="on"></i><i class="on"></i><i></i><span class="meter-label">средняя</span></span></td>
+                <td><span class="pill pill--warn"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="5" cy="5" r="3.2"/></svg>не проверено</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="sources">
+            <div class="cap">Источники контекста</div>
+            <a href="#interface"><span class="host">cyberpunk.fandom.com</span> — Johnny Silverhand</a>
+          </div>
+        </div>
+
+        <div class="chat">
+          <div class="card">
+            <div class="who">Обсуждение перевода</div>
+            <p class="msg" style="margin-top:6px">В польской локализации фамилия передана транслитерацией, а не переводом «Серебряная рука».</p>
+            <div class="meta-row">
+              <span class="pill pill--warn"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="5" cy="5" r="3.2"/></svg>предложено моделью, не проверено источником</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="note" role="status">
+          <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="7" cy="7" r="5.6"/><path d="M7 4.2v3.4M7 9.8v.2"/></svg>
+          <div><b>Превышен лимит запросов.</b> Следующая попытка через 42 секунды.
+            <span class="fix"><a href="#interface">Повторить</a> · Pro снимает дневной лимит</span>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <section id="contrast">
+    <h2>Контраст</h2>
+    <p class="sec-note">
+      Замерено по WCAG 2.1 по фактическим парам токенов. Текст и плейсхолдеры — не ниже
+      4.5:1, контуры органов управления и фокус — не ниже 3:1. Самое узкое место — охра: 5.2:1 на собственном тинте и 6.2:1 на бумаге; GitHub-овская <code>#d29922</code> даёт здесь 2.2:1.
+    </p>
+    <table>
+      <thead>
+        <tr><th>Пара токенов</th><th class="num">Светлая</th><th class="num">Тёмная</th><th class="num">Порог</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>ink / paper</td><td class="num">15.7</td><td class="num">15.5</td><td class="num">4.5</td></tr>
+        <tr><td>ink / sheet</td><td class="num">16.9</td><td class="num">14.5</td><td class="num">4.5</td></tr>
+        <tr><td>ink·muted / paper</td><td class="num">6.5</td><td class="num">6.9</td><td class="num">4.5</td></tr>
+        <tr><td>ink·muted / sheet <span style="color:var(--ink-muted)">(плейсхолдер)</span></td><td class="num">7.0</td><td class="num">6.5</td><td class="num">4.5</td></tr>
+        <tr><td>mark / paper</td><td class="num">10.4</td><td class="num">8.1</td><td class="num">4.5</td></tr>
+        <tr><td>on-mark / mark</td><td class="num">11.2</td><td class="num">8.1</td><td class="num">4.5</td></tr>
+        <tr><td>ok / ok-tint</td><td class="num">5.1</td><td class="num">6.6</td><td class="num">4.5</td></tr>
+        <tr><td>warn / warn-tint</td><td class="num">5.2</td><td class="num">7.3</td><td class="num">4.5</td></tr>
+        <tr><td>bad / bad-tint</td><td class="num">5.0</td><td class="num">6.3</td><td class="num">4.5</td></tr>
+        <tr><td>line·strong / sheet <span style="color:var(--ink-muted)">(контур ввода)</span></td><td class="num">3.8</td><td class="num">3.7</td><td class="num">3.0</td></tr>
+        <tr><td>mark / sheet <span style="color:var(--ink-muted)">(фокус-ринг)</span></td><td class="num">11.2</td><td class="num">7.6</td><td class="num">3.0</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="alternatives">
+    <h2>Что отклонил</h2>
+    <p class="sec-note">
+      Не «чтобы было не как у всех», а из-за конкретных конфликтов.
+    </p>
+    <div class="alts">
+      <div class="alt-row">
+        <div class="box" style="background:#0969da"></div>
+        <div><b>#0969da · голубой GitHub.</b> Текущий акцент проекта. Читается как дефолт фреймворка, и рядом с ним любой статусный цвет тонет.</div>
+      </div>
+      <div class="alt-row">
+        <div class="box" style="background:#1F3A68"></div>
+        <div><b>#1F3A68 · чернильный синий.</b> Уже лучше, но всё равно синий: спор с синим фокусом браузера и с «системной» кнопкой ОС.</div>
+      </div>
+      <div class="alt-row">
+        <div class="box" style="background:#0E5C63"></div>
+        <div><b>#0E5C63 · петроль.</b> Держит бумагу, но стоит слишком близко к зелёному «проверено» — сигнал перестаёт читаться.</div>
+      </div>
+      <div class="alt-row">
+        <div class="box" style="background:#7C3AED"></div>
+        <div><b>#7C3AED · неоновый фиолет.</b> Геймерское клише и прямая конкуренция с охрой и кирпичом по насыщенности.</div>
+      </div>
+      <div class="alt-row">
+        <div class="box" style="background:#3D2E63"></div>
+        <div><b>#3D2E63 · сливовые чернила.</b> Выбрано: далеко от всех трёх штампов по тону, тёплое к бумаге, без свечения и градиентов.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="rules">
+    <h2>Правила</h2>
+    <p class="sec-note">
+      Цвет здесь — служебный. Всё, что он должен сказать, он говорит таблицей, а не
+      декорацией.
+    </p>
+    <div class="rules">
+      <div>
+        <h3>Можно</h3>
+        <ul>
+          <li><b>Отдавать акцент действию.</b> Одна заливка <code>mark</code> на экран: основная кнопка. Ссылки — тем же тоном, без заливки.</li>
+          <li><b>Тинтовать фон статуса.</b> Плашка = статус-тинт, текст и контур — сам статус. Одинаковые пары в обеих темах.</li>
+          <li><b>Красить хром.</b> Выделение текста, каретка, скроллбар, фокус-ринг — из токенов палитры, а не браузерные.</li>
+          <li><b>Тонировать тень в чернила.</b> <code>rgba(26,23,18,·)</code> на бумаге, чистый чёрный — только в тёмной теме.</li>
+        </ul>
+      </div>
+      <div class="rules--no">
+        <h3>Нельзя</h3>
+        <ul>
+          <li><b>Красить язык.</b> Восемь локаль — восемь оттенков: таблица превращается в радугу, а штампы перестают быть исключением.</li>
+          <li><b>Красить уверенность.</b> «Высокая» — не зелёная и «низкая» — не красная: это не факт и не ошибка.</li>
+          <li><b>Золото для Premium.</b> Премиум — это заливка <code>mark</code> и слово, а не бронза: бронза спорит с охрой.</li>
+          <li><b>Градиенты, свечения, глассморфизм.</b> Приёмы лендинга на справочной странице стоят доверия к цифрам.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Палитра «Глоссарий» · GameTranslator</span>
+    <span>Токены: <code>docs/design/tokens.css</code></span>
+    <span>Спецификация: <code>docs/design/palette.md</code></span>
+  </footer>
+</div>
+</body>
+</html>

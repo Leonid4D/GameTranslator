@@ -6,12 +6,12 @@
 <!-- GitHub Pages не умеет отдавать HTTP-заголовки, поэтому CSP дублируем
      meta-тегом (на Netlify тот же набор в _headers). frame-ancestors в meta
      не работает — он остаётся только в _headers. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https: http://localhost:3000 http://127.0.0.1:3000; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: http://localhost:3000 http://127.0.0.1:3000; font-src 'self'; connect-src 'self' https: http://localhost:3000 http://127.0.0.1:3000; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GameTranslator — адаптивный перевод игр</title>
 <meta name="description" content="Узнайте, как игровой термин переведён в разных локализациях: контекст из Fandom и Wikipedia, сравнение официальных и фанатских вариантов, пояснение адаптаций.">
 <meta name="keywords" content="перевод игр, локализация игр, игровые термины, fandom, вики, game translation">
 <meta name="robots" content="index, follow">
-<meta name="theme-color" content="#0d1117">
+<meta name="theme-color" content="#0A0A11">
 <meta name="color-scheme" content="dark light">
 <link rel="canonical" href="https://game-translator-leonid.netlify.app/">
 <link rel="manifest" href="manifest.json">
@@ -161,7 +161,7 @@
               placeholder="Например: Cyberpunk 2077, The Witcher 3…"
               autocomplete="off"
             >
-            <div class="history-dropdown" id="historyDropdown"></div>
+            <div class="history-dropdown" id="historyDropdown" tabindex="-1"></div>
           </div>
         </div>
       </div>
@@ -182,7 +182,7 @@
               aria-autocomplete="list"
               aria-controls="suggestDropdown"
             >
-            <div class="history-dropdown" id="suggestDropdown" aria-label="Подсказки терминов"></div>
+            <div class="history-dropdown" id="suggestDropdown" aria-label="Подсказки терминов" tabindex="-1"></div>
           </div>
         </div>
       </div>
@@ -597,6 +597,6 @@
 </div>
 
 <script src="assets/chat.js?v=1.2.0"></script>
-<script src="assets/app.js?v=1.2.0"></script>
+<script src="assets/app.js?v=1.2.1"></script>
 </body>
 </html>
