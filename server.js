@@ -1224,26 +1224,31 @@ function parseChatReply(content, context = {}) {
 
 const chatDailyStore = { date: '', hits: new Map() };
 
-function createChatDailyGuard({ limit = config.chat.dailyPerIp, store = chatDailyStore } = {}) {
-    return function chatDailyGuard(req, res, next) {
-        if (!limit) return next();
-        const today = new Date().toISOString().slice(0, 10);
-        if (store.date !== today) {
-            store.date = today;
-            store.hits = new Map();
-        }
-        const key = String((req && req.ip) || 'unknown');
-        const used = store.hits.get(key) || 0;
-        if (used >= limit) {
-            res.set('Retry-After', '3600');
-            return res.status(429).json({
-                error: 'Дневной лимит сообщений чата исчерпан. Попробуйте завтра.',
-                code: 'chat_daily_limit',
-            });
-        }
-        store.hits.set(key, used + 1);
-        return next();
-    };
+// Сколько сообщений чата с этого IP уже израсходовано сегодня.
+// Нужно интерфейсу, чтобы честно показывать «за сутки: N из лимита»:
+// продуктовые квоты на результат (3/20/100) — не то же самое, что дневной лимит.
+function chatDailyUsage(ip, store = chatDailyStore) {
+    const limit = config.chat.dailyPerIp;
+    if (!limit) return { used: 0, limit: 0 };
+    const today = new Date().toISOString().slice(0, 10);
+    if (store.date !== today) return { used: 0, limit };
+    return { used: store.hits.get(String(ip || 'unknown')) || 0, limit };
+}
+
+// Дневная квота срабатывает только на принятый вопрос: протухший токен,
+// пустое сообщение и прочие 4xx не съедают 5 вопросов в сутки.
+function takeChatDaily(ip, { limit = config.chat.dailyPerIp, store = chatDailyStore } = {}) {
+    if (!limit) return { ok: true, used: 0, limit: 0 };
+    const today = new Date().toISOString().slice(0, 10);
+    if (store.date !== today) {
+        store.date = today;
+        store.hits = new Map();
+    }
+    const key = String(ip || 'unknown');
+    const used = store.hits.get(key) || 0;
+    if (used >= limit) return { ok: false, used, limit };
+    store.hits.set(key, used + 1);
+    return { ok: true, used: used + 1, limit };
 }
 
 // Демо-ответ для тестов и локального просмотра без сети. Проходит через тот же
@@ -2229,7 +2234,6 @@ const chatLimiter = rateLimit({ windowMs: config.chat.rateWindowMs, max: config.
 // Платежи: без своего лимитера любой желающий мог создавать платежи пачками
 // (нагрузка на ЮKassa и риск блокировки магазина).
 const paymentLimiter = rateLimit({ max: 10, windowMs: 60000 });
-const chatDailyGuard = createChatDailyGuard();
 
 /* ---------- health ---------- */
 
@@ -2357,6 +2361,7 @@ async function handleTranslate(req, res) {
         mock.chat = Boolean(mockChatToken);
         mock.chatToken = mockChatToken;
         mock.meta.chat = Boolean(mockChatToken);
+        mock.meta.chatDaily = chatDailyUsage(req.ip);
         return res.json(mock);
     }
 
@@ -2441,6 +2446,7 @@ async function handleTranslate(req, res) {
                 structured,
                 verifiedCount,
                 chat: Boolean(chatToken),
+                chatDaily: chatDailyUsage(req.ip),
                 latencyMs: Date.now() - startedAt,
                 usage: llmResult.usage || null,
             },
@@ -2471,7 +2477,7 @@ app.post('/api/translate', translateLimiter, handleTranslate);
 
 /* ---------- /api/chat (мини-чат по одному результату перевода) ---------- */
 
-app.post('/api/chat', chatLimiter, chatDailyGuard, async (req, res) => {
+app.post('/api/chat', chatLimiter, async (req, res) => {
     if (!config.chat.enabled) {
         return res.status(503).json({ error: 'Чат временно отключён.', code: 'chat_disabled' });
     }
@@ -2533,6 +2539,18 @@ app.post('/api/chat', chatLimiter, chatDailyGuard, async (req, res) => {
         return res.status(429).json({ error: 'Дневной лимит запросов исчерпан. Попробуйте позже.', code: 'chat_daily_limit_global' });
     }
 
+    // Дневная квота списывается только сейчас — после проверки токена и полей.
+    const daily = takeChatDaily(req.ip);
+    if (!daily.ok) {
+        res.set('Retry-After', '3600');
+        return res.status(429).json({
+            error: 'Дневной лимит сообщений чата исчерпан. Попробуйте завтра.',
+            code: 'chat_daily_limit',
+            daily: { used: daily.used, limit: daily.limit },
+        });
+    }
+    const chatDaily = { used: daily.used, limit: daily.limit };
+
     const startedAt = Date.now();
     const prompt = buildChatUserPrompt({ payload, rows, message, history: historyState.history });
 
@@ -2566,6 +2584,7 @@ app.post('/api/chat', chatLimiter, chatDailyGuard, async (req, res) => {
                     meta: {
                         blocked: true,
                         promptVersion: CHAT_PROMPT_VERSION,
+                        chatDaily,
                         latencyMs: Date.now() - startedAt,
                         usage,
                     },
@@ -2579,6 +2598,7 @@ app.post('/api/chat', chatLimiter, chatDailyGuard, async (req, res) => {
                     degraded: true,
                     reason: parsed.code,
                     promptVersion: CHAT_PROMPT_VERSION,
+                    chatDaily,
                     latencyMs: Date.now() - startedAt,
                     usage,
                 },
@@ -2599,6 +2619,7 @@ app.post('/api/chat', chatLimiter, chatDailyGuard, async (req, res) => {
             meta: {
                 model: config.mockLlm ? 'mock' : config.chat.model || config.llm.model,
                 promptVersion: CHAT_PROMPT_VERSION,
+                chatDaily,
                 latencyMs: Date.now() - startedAt,
                 blocked: false,
                 rejectedActions: parsed.rejected.length,
@@ -2964,7 +2985,7 @@ module.exports.helpers = {
     buildChatUserPrompt,
     validateChatActions,
     parseChatReply,
-    createChatDailyGuard,
+    takeChatDaily,
     buildMockChatReply,
 };
 module.exports.buildMockResponse = buildMockResponse;

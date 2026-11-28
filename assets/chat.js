@@ -32,6 +32,9 @@
     rows: [],
     transcript: [],
     used: 0,
+    // Дневная квота приходит с сервера (meta.chatDaily): она общая на IP и
+    // ограничивает нейросеть, поэтому в подвале показываем именно её.
+    daily: { used: 0, limit: 0 },
     busy: false,
     stale: false,
     applied: false,
@@ -87,6 +90,17 @@
     if (tier >= 2) return QUOTAS.premium;
     if (tier === 1) return QUOTAS.pro;
     return QUOTAS.free;
+  }
+
+  // Дневная квота из ответа сервера (meta.chatDaily = {used, limit}).
+  // Нет данных — оставляем 0/0 и показываем продуктовую квоту на результат.
+  function readDaily(meta) {
+    const daily = meta && meta.chatDaily;
+    if (!daily || typeof daily !== 'object') return;
+    const used = Number(daily.used);
+    const limit = Number(daily.limit);
+    if (!Number.isFinite(used) || !Number.isFinite(limit)) return;
+    state.daily = { used: Math.max(0, used), limit: Math.max(0, limit) };
   }
 
   function isReadOnly() {
@@ -270,9 +284,18 @@
 
   function updateFooter() {
     if (ui.quota) {
-      const limit = quotaLimit();
-      ui.quota.textContent = fmt(t('chat_quota'), { used: state.used, limit });
-      ui.quota.classList.toggle('gtchat__quota--empty', state.used >= limit);
+      if (state.daily.limit > 0) {
+        // Реальный ограничитель нейросети — дневная квота на IP.
+        ui.quota.textContent = fmt(t('chat_quota_day'), {
+          used: state.daily.used,
+          limit: state.daily.limit,
+        });
+        ui.quota.classList.toggle('gtchat__quota--empty', state.daily.used >= state.daily.limit);
+      } else {
+        const limit = quotaLimit();
+        ui.quota.textContent = fmt(t('chat_quota'), { used: state.used, limit });
+        ui.quota.classList.toggle('gtchat__quota--empty', state.used >= limit);
+      }
     }
     if (ui.refresh) ui.refresh.hidden = !(state.stale || state.applied);
     const readonly = isReadOnly();
@@ -531,6 +554,10 @@
       showStatus(t('chat_message_too_long'), 'warn');
       return;
     }
+    if (state.daily.limit > 0 && state.daily.used >= state.daily.limit) {
+      showStatus(t('chat_quota_limit_day'), 'warn');
+      return;
+    }
     if (state.used >= quotaLimit()) {
       showStatus(t('chat_quota_limit'), 'warn');
       return;
@@ -578,6 +605,11 @@
           state.stale = true;
           ui.input.value = raw;
           showStatus(t('chat_session_expired'), 'warn');
+        } else if (response.status === 429 && data && data.code === 'chat_daily_limit') {
+          // Дневная квота исчерпана: показываем полный счётчик и текст на день.
+          readDaily(data);
+          if (state.daily.limit > 0) state.daily.used = state.daily.limit;
+          showStatus(t('chat_quota_limit_day'), 'warn');
         } else if (response.status === 429) {
           showStatus(fmt(t('chat_error_rate'), { sec: response.headers.get('Retry-After') || '60' }), 'warn');
         } else if (response.status === 503) {
@@ -598,7 +630,8 @@
 
       const actions = Array.isArray(data.actions) ? data.actions.slice(0, CHAT_LIMITS.maxActions) : [];
       state.transcript.push({ role: 'assistant', content: data.reply, actions });
-      renderLog();
+      readDaily(data.meta);
+      renderAll();
       if (data.meta && data.meta.blocked) showStatus(t('chat_refused_security'), 'warn');
       else if (data.meta && data.meta.degraded) showStatus(t('chat_error_generic'), 'warn');
       else showStatus('');
@@ -631,6 +664,8 @@
     state.apiBase = typeof detail.apiBase === 'string' ? detail.apiBase : state.apiBase;
     state.rows = rowsOf().map((row) => Object.assign({}, row));
     state.stale = !token;
+    // Дневной счётчик знает сервер: результат перевода приходит вместе с meta.chatDaily.
+    readDaily(data.meta);
 
     if (token && tokenChanged) {
       state.token = token;
@@ -655,6 +690,7 @@
     state.rows = [];
     state.transcript = [];
     state.used = 0;
+    state.daily = { used: 0, limit: 0 };
     state.applied = false;
     state.stale = false;
     if (state.open) hidePanel();

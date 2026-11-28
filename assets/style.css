@@ -1584,3 +1584,14 @@ td:first-child { color: var(--text); font-weight: 600; }
 .sub-price,
 .answer-box .comparison-table .translation-value { color: var(--text); }
 .sources-box li a:hover { color: var(--accent); }
+
+/* ---------- Логотип в шапке: контурная иконка, цвета из темы ---------- */
+.logo .logo-mark {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: block;
+}
+@media (max-width: 480px) {
+  .logo .logo-mark { width: 30px; height: 30px; }
+}

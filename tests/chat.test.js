@@ -29,7 +29,7 @@ const {
     buildChatUserPrompt,
     validateChatActions,
     parseChatReply,
-    createChatDailyGuard,
+    takeChatDaily,
     rateLimit,
 } = app.helpers;
 
@@ -80,6 +80,9 @@ test('chatToken выдаётся вместе со структурирован�
     assert.equal(data.meta.chat, true);
     assert.equal(typeof data.chatToken, 'string');
     assert.equal(data.chatToken.split('.').length, 2);
+    // Дневная квота едет вместе с результатом — из неё клиент рисует счётчик.
+    assert.equal(data.meta.chatDaily.limit, 1000);
+    assert.equal(typeof data.meta.chatDaily.used, 'number');
 });
 
 test('health сообщает состояние чата и версию промпта', async () => {
@@ -421,40 +424,41 @@ test('parseChatReply распознаёт JSON в markdown-фенсе и бло�
 
 /* ---------- лимиты ---------- */
 
-test('дневной лимитер по IP отвечает 429 после исчерпания', () => {
-    const guard = createChatDailyGuard({ limit: 2, store: { date: '', hits: new Map() } });
-    const makeRes = () => {
-        const res = {
-            statusCode: 200,
-            headers: {},
-            set(key, value) {
-                this.headers[key] = value;
-            },
-            status(code) {
-                this.statusCode = code;
-                return this;
-            },
-            json(payload) {
-                this.body = payload;
-                return this;
-            },
-        };
-        return res;
-    };
-    const req = { ip: '10.1.2.3' };
+test('дневная квота по IP: 429 после исчерпания, чужие IP не мешают', () => {
+    const store = { date: '', hits: new Map() };
+    const options = { limit: 2, store };
 
-    let calls = 0;
-    const next = () => {
-        calls += 1;
-    };
-    guard(req, makeRes(), next);
-    guard(req, makeRes(), next);
-    assert.equal(calls, 2);
+    assert.deepEqual(takeChatDaily('10.1.2.3', options), { ok: true, used: 1, limit: 2 });
+    assert.deepEqual(takeChatDaily('10.1.2.3', options), { ok: true, used: 2, limit: 2 });
+    // Третья попытка сверх квоты не списывает счётчик.
+    assert.deepEqual(takeChatDaily('10.1.2.3', options), { ok: false, used: 2, limit: 2 });
+    // Другой IP — свой счётчик.
+    assert.deepEqual(takeChatDaily('10.9.9.9', options), { ok: true, used: 1, limit: 2 });
+});
 
-    const res = makeRes();
-    guard(req, res, next);
-    assert.equal(res.statusCode, 429);
-    assert.equal(res.body.code, 'chat_daily_limit');
+test('ответ чата отдаёт дневную квоту, а неудачная попытка её не тратит', async () => {
+    const data = await translationWithToken();
+    const { response, data: answer } = await chat({
+        chatToken: data.chatToken,
+        message: 'Почему так переведено?',
+        rows: data.translations,
+    });
+    assert.equal(response.status, 200);
+    assert.equal(answer.meta.chatDaily.limit, 1000);
+    const used = answer.meta.chatDaily.used;
+    assert.ok(used >= 1);
+
+    // 401 (протухший/поддельный токен) не должен списывать дневную квоту.
+    const bad = await chat({ chatToken: 'bad.token', message: 'вопрос', rows: data.translations });
+    assert.equal(bad.response.status, 401);
+
+    const after = await chat({
+        chatToken: data.chatToken,
+        message: 'И ещё вопрос',
+        rows: data.translations,
+    });
+    assert.equal(after.response.status, 200);
+    assert.equal(after.data.meta.chatDaily.used, used + 1);
 });
 
 test('rateLimit отвечает 429 с Retry-After', () => {

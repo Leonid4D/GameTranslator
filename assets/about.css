@@ -36,6 +36,9 @@
     gap: 8px;
   }
   .logo .dot { color: var(--accent); }
+  /* Логотип в шапке: контурная иконка, цвета из темы */
+  .logo .logo-mark { width: 34px; height: 34px; flex: none; display: block; }
+
   .logo img {
     height: 34px;
     width: 34px;
