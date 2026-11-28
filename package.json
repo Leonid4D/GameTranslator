@@ -14,7 +14,7 @@
     "chat:redteam": "node scripts/chat-injection-eval.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20.18.1"
   },
   "repository": {
     "type": "git",

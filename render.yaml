@@ -7,21 +7,36 @@ services:
     runtime: node
     plan: free
     region: frankfurt
-    buildCommand: npm install
+    # npm ci + только прод-зависимости: сборка детерминированная, nodemon в прод не едет.
+    buildCommand: npm ci --omit=dev
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
+      - key: NODE_ENV
+        value: production
+      # IP берём из одного доверенного прокси-хопа (Render), а не из любого X-Forwarded-For.
+      - key: TRUST_PROXY
+        value: "1"
       - key: LLM_BASE_URL
         value: https://api.deepseek.com/v1
       - key: LLM_MODEL
         value: deepseek-chat
       - key: LLM_API_KEY
         sync: false
+      # Страховка бюджета: без лимита публичный API может «выжечь» ключ.
+      - key: LLM_DAILY_LIMIT
+        value: "1000"
       - key: TAVILY_API_KEY
         sync: false
       - key: WEB_SEARCH_PROVIDER
         value: auto
+      # Канонический домен сайта (см. rel=canonical в index.html).
       - key: FRONTEND_ORIGIN
-        value: https://leonid4d.github.io
+        value: https://game-translator-leonid.netlify.app
+      # Кому можно звать API из браузера: Netlify-сайт и GitHub Pages.
       - key: CORS_ORIGINS
-        value: https://leonid4d.github.io
+        value: https://game-translator-leonid.netlify.app,https://leonid4d.github.io
+      # Секрет подписи сессии чата (≥32 символа, НЕ ключ провайдера).
+      # Без него в production чат выключен — это ожидаемое fail-closed поведение.
+      - key: CHAT_SIGNING_KEY
+        sync: false

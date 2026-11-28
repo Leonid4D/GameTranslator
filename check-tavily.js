@@ -43,8 +43,8 @@ function parseProxy(raw) {
 
 function maskSecret(value) {
     if (!value) return '<пусто>';
-    if (value.length <= 10) return '***';
-    return value.slice(0, 5) + '…' + value.slice(-4);
+    // Не печатаем даже фрагмент ключа: лог диагностики может попасть в переписку.
+    return 'задан (длина ' + value.length + ')';
 }
 
 function maskProxy(raw) {

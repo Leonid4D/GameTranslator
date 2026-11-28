@@ -5,6 +5,10 @@
 # Перед деплоем в Netlify -> Site configuration -> Environment variables задать:
 #   LLM_API_KEY      (обязательно)
 #   TAVILY_API_KEY   (для Pro-поиска; с американского IP Netlify не блокируется)
+#   CHAT_SIGNING_KEY (≥32 символа — иначе чат выключен, fail-closed)
+#   LLM_DAILY_LIMIT  (например 1000 — страховка бюджета ключа)
+#   CORS_ORIGINS     (домены, которым можно звать API из браузера; пусто —
+#                     только дефолтный белый список из server.js)
 #   LLM_BASE_URL / LLM_MODEL / WEB_SEARCH_PROVIDER — по желанию
 # Keys.env в git не попадает, на Netlify секреты берутся только из env.
 

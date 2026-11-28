@@ -10,9 +10,16 @@ const out = path.join(root, 'netlify-site');
 // _headers Netlify читает именно из publish-папки.
 const copies = ['index.html', 'about.html', 'logo.png', 'manifest.json', 'robots.txt', 'sitemap.xml', '_headers'];
 
+// В деплой не должны попадать бэкапы, source-map'ы и служебные файлы:
+// они не нужны в проде, но публично доступны.
+function shouldCopy(name) {
+    return !name.startsWith('.') && !name.includes('.bak') && !name.endsWith('.map');
+}
+
 function copyDirectory(from, to) {
     fs.mkdirSync(to, { recursive: true });
     for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+        if (!shouldCopy(entry.name)) continue;
         const source = path.join(from, entry.name);
         const target = path.join(to, entry.name);
         if (entry.isDirectory()) copyDirectory(source, target);

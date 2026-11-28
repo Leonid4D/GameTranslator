@@ -4,3 +4,8 @@ node_modules/
 .netlify/
 netlify-site/
 *.log
+
+# Бэкапы и временные файлы (не должны уезжать в коммит/деплой)
+*.bak
+*.bak-*
+.tmp-*

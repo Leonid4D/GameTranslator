@@ -15,6 +15,8 @@ const cors = require('cors');
 const axios = require('axios');
 const cheerio = require('cheerio');
 const dns = require('dns').promises;
+// Классический (callback) lookup нужен, чтобы проверить IP в момент соединения.
+const dnsLookup = require('dns').lookup;
 const net = require('net');
 const crypto = require('crypto');
 const { URL } = require('url');
@@ -35,6 +37,31 @@ function isSet(value) {
 function num(value, fallback) {
     const n = Number(value);
     return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
+// Сколько прокси-хопов перед приложением считать доверенными. По умолчанию 1
+// (Render/Netlify ставят ровно один). «true»/«all» доверяет ВСЕМУ заголовку
+// X-Forwarded-For — тогда клиент подставляет любой IP и обходит все лимиты по IP,
+// поэтому это небезопасный режим (оставляем только для совместимости).
+function parseTrustProxy(raw) {
+    const value = String(raw == null ? '1' : raw).trim().toLowerCase();
+    if (['false', 'off', 'no', '0', 'none'].includes(value)) return false;
+    if (['true', 'on', 'yes', 'all'].includes(value)) return true;
+    const hops = Number(value);
+    return Number.isInteger(hops) && hops >= 1 ? hops : 1;
+}
+
+// Хостинг без явного NODE_ENV (Render/Netlify/…) всё равно production:
+// от этого зависит fail-closed поведение (например, CHAT_SIGNING_KEY).
+function isProductionLike() {
+    if ((process.env.NODE_ENV || '').toLowerCase() === 'production') return true;
+    return Boolean(
+        process.env.RENDER ||
+            process.env.NETLIFY ||
+            process.env.VERCEL ||
+            process.env.CF_PAGES ||
+            process.env.AWS_LAMBDA_FUNCTION_NAME // Netlify Functions живут в Lambda
+    );
 }
 
 const config = {
@@ -65,11 +92,15 @@ const config = {
     },
     // Куда вернуть пользователя после оплаты
     frontendOrigin: (process.env.FRONTEND_ORIGIN || 'https://leonid4d.github.io').trim().replace(/\/+$/, ''),
-    // Через запятую можно ограничить источники; пусто = разрешены все (удобно для локальной разработки)
+    // Через запятую можно ограничить источники. Пусто — НЕ «разрешены все»,
+    // а только origin фронтенда (FRONTEND_ORIGIN) и leonid4d.github.io; в dev
+    // дополнительно localhost. «*» в списке явно разрешает все origin.
     corsOrigins: (process.env.CORS_ORIGINS || '')
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean),
+    // Доверенные прокси-хопы для определения IP (см. parseTrustProxy).
+    trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
     rateLimit: {
         windowMs: num(process.env.RATE_LIMIT_WINDOW_MS, 60000),
         max: num(process.env.RATE_LIMIT_MAX, 40),
@@ -878,7 +909,7 @@ let devChatSigningKey = null;
 function getChatSigningKey() {
     if (config.chat.signingKey.length >= 32) return Buffer.from(config.chat.signingKey, 'utf8');
     // Fail-closed: в production без ключа чат выключен, а не подписан «чем-нибудь».
-    if (String(process.env.NODE_ENV || '').toLowerCase() === 'production') return null;
+    if (isProductionLike()) return null;
     if (!devChatSigningKey) {
         devChatSigningKey = crypto.randomBytes(32);
         console.warn('[chat] CHAT_SIGNING_KEY не задан — dev-ключ на процесс; в production чат будет выключен');
@@ -887,7 +918,7 @@ function getChatSigningKey() {
 }
 
 function chatSigningKeyReady() {
-    return config.chat.signingKey.length >= 32 || String(process.env.NODE_ENV || '').toLowerCase() !== 'production';
+    return config.chat.signingKey.length >= 32 || !isProductionLike();
 }
 
 function issueChatToken({ game, object, langs, rows, now = Date.now() }) {
@@ -1474,12 +1505,24 @@ async function searchWeb(query) {
    ВСПОМОГАТЕЛЬНОЕ
    ========================================================= */
 
+// Предел числа ключей в одном лимитере: без него Map растёт бесконечно
+// (записи никогда не удаляются), и процесс можно «раздуть» потоком запросов.
+const RATE_LIMIT_MAX_KEYS = 10000;
+
 function rateLimit({ windowMs = config.rateLimit.windowMs, max = config.rateLimit.max } = {}) {
     const hits = new Map();
 
     return function limiter(req, res, next) {
         const key = req.ip || 'unknown';
         const now = Date.now();
+
+        if (hits.size > RATE_LIMIT_MAX_KEYS) {
+            for (const [ip, item] of hits) {
+                if (now > item.reset) hits.delete(ip);
+            }
+            while (hits.size > RATE_LIMIT_MAX_KEYS) hits.delete(hits.keys().next().value);
+        }
+
         const record = hits.get(key);
 
         if (!record || now > record.reset) {
@@ -1576,11 +1619,28 @@ async function assertPublicUrl(rawUrl) {
     return parsed;
 }
 
+// Проверка assertPublicUrl выше идёт отдельным DNS-запросом. Между проверкой и
+// соединением DNS может ответить иначе (DNS-rebinding), поэтому проверяем адрес
+// ещё раз в момент, когда http-клиент резолвит имя для сокета.
+function safeLookup(hostname, options, callback) {
+    dnsLookup(hostname, options, (error, address, family) => {
+        if (error) return callback(error);
+        const entries = Array.isArray(address) ? address : [{ address, family }];
+        for (const entry of entries) {
+            if (isPrivateIp(entry.address)) {
+                return callback(new Error('Адрес ведёт во внутреннюю сеть — запрос запрещён.'));
+            }
+        }
+        return callback(null, address, family);
+    });
+}
+
 /* =========================================================
    ПРОКСИ-ПЕРЕВОД: БЕЗОПАСНАЯ ЗАГРУЗКА ЧУЖОЙ СТРАНИЦЫ
    ========================================================= */
 
 const MAX_PROXY_REDIRECTS = 3;
+const MAX_PROXY_HTML_BYTES = 8 * 1024 * 1024;
 const PROXY_BAD_TAGS =
     'script, iframe, frame, frameset, object, embed, noscript, template, portal, link[rel="import"], meta[http-equiv="refresh"]';
 
@@ -1625,12 +1685,16 @@ async function fetchPublicPage(rawUrl, targetLang) {
         const parsedUrl = await assertPublicUrl(current);
         const response = await axios.get(parsedUrl.href, {
             timeout: 20000,
-            maxContentLength: 8 * 1024 * 1024,
+            maxContentLength: MAX_PROXY_HTML_BYTES,
             maxRedirects: 0,
+            // Без сжатия: иначе gzip-бомба раздувает память ещё до проверки размера.
+            decompress: false,
+            lookup: safeLookup,
             validateStatus: (status) => status >= 200 && status < 400,
             headers: {
                 'User-Agent': BROWSER_UA,
                 'Accept-Language': `${targetLang},en;q=0.7`,
+                'Accept-Encoding': 'identity',
             },
         });
 
@@ -1639,6 +1703,14 @@ async function fetchPublicPage(rawUrl, targetLang) {
             if (!location) throw new Error(`Сайт ответил ${response.status} без адреса перенаправления.`);
             current = new URL(location, parsedUrl).href;
             continue;
+        }
+
+        const encoding = String(response.headers['content-encoding'] || 'identity').toLowerCase();
+        if (encoding !== 'identity') {
+            throw new Error('Сжатые страницы не поддерживаются.');
+        }
+        if (typeof response.data === 'string' && Buffer.byteLength(response.data, 'utf8') > MAX_PROXY_HTML_BYTES) {
+            throw new Error('Страница слишком большая.');
         }
 
         return { response, parsedUrl };
@@ -1715,13 +1787,49 @@ async function fetchSuggestions(game, query) {
 
 const app = express();
 app.disable('x-powered-by');
-app.set('trust proxy', true);
 
-app.use(
-    cors({
-        origin: config.corsOrigins.length > 0 ? config.corsOrigins : true,
-    })
+// Доверяем ограниченному числу прокси-хопов. При «true» клиент подставляет
+// X-Forwarded-For и получает новый IP на каждый запрос → лимиты не работают.
+app.set('trust proxy', config.trustProxy);
+if (config.trustProxy === true) {
+    console.warn(
+        '[security] TRUST_PROXY=true: IP берётся из X-Forwarded-For без проверки — лимиты по IP обходятся. ' +
+            'На Render/Netlify задайте TRUST_PROXY=1.'
+    );
+}
+
+// CORS: белый список origin'ов. Пустой CORS_ORIGINS больше не значит «любой
+// сайт может звать API из браузера»: по умолчанию — только фронтенд проекта,
+// а произвольный localhost разрешён лишь вне production (для npm start).
+function originOf(value) {
+    try {
+        return new URL(String(value)).origin;
+    } catch {
+        return null;
+    }
+}
+
+const CORS_LOCAL_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/;
+const corsAllowAll = config.corsOrigins.includes('*');
+const defaultCorsOrigins = [config.frontendOrigin, 'https://leonid4d.github.io', 'https://game-translator-leonid.netlify.app'];
+const allowedCorsOrigins = new Set(
+    (config.corsOrigins.length > 0 ? config.corsOrigins : defaultCorsOrigins)
+        .filter((value) => value !== '*')
+        .map(originOf)
+        .filter(Boolean)
 );
+
+function corsOrigin(origin, callback) {
+    // Нет Origin — curl, health-check, сборщик: CORS не при чём, пропускаем.
+    if (!origin) return callback(null, true);
+    if (corsAllowAll) return callback(null, true);
+    const normalized = originOf(origin);
+    if (normalized && allowedCorsOrigins.has(normalized)) return callback(null, true);
+    if (!isProductionLike() && CORS_LOCAL_ORIGIN_RE.test(origin)) return callback(null, true);
+    return callback(null, false);
+}
+
+app.use(cors({ origin: corsOrigin }));
 app.use(express.json({ limit: '256kb' }));
 
 // Заголовки безопасности для всех ответов API.
@@ -1730,6 +1838,8 @@ app.use((req, res, next) => {
     res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.set('X-Frame-Options', 'SAMEORIGIN');
     res.set('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+    // HSTS ставим только на «боевом» хостинге, чтобы не залипал на localhost.
+    if (isProductionLike()) res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     if (req.path.startsWith('/api/')) res.set('Cache-Control', 'no-store');
     next();
 });
@@ -1739,6 +1849,9 @@ const proxyLimiter = rateLimit({ max: Math.max(5, Math.floor(config.rateLimit.ma
 const suggestLimiter = rateLimit({ max: Math.max(30, config.rateLimit.max * 2) });
 // Чат: свой лимитер (12/мин на IP по умолчанию) + отдельная суточная квота.
 const chatLimiter = rateLimit({ windowMs: config.chat.rateWindowMs, max: config.chat.rateMax });
+// Платежи: без своего лимитера любой желающий мог создавать платежи пачками
+// (нагрузка на ЮKassa и риск блокировки магазина).
+const paymentLimiter = rateLimit({ max: 10, windowMs: 60000 });
 const chatDailyGuard = createChatDailyGuard();
 
 /* ---------- health ---------- */
@@ -1792,16 +1905,41 @@ app.get('/api/suggest', suggestLimiter, async (req, res) => {
 
 /* ---------- /api/translate (GET и POST) ---------- */
 
+const GLOSSARY_MAX_ENTRIES = 50;
+const GLOSSARY_TERM_MAX = 120;
+const GLOSSARY_VALUE_MAX = 300;
+
+// Глоссарий приходит от клиента и целиком уходит в промпт: ограничиваем поля
+// (иначе одним запросом можно раздуть счёт за токены) и отсекаем служебные
+// ключи объекта, чтобы не ловить prototype pollution.
+function normalizeGlossary(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const result = Object.create(null);
+    let count = 0;
+    for (const [rawTerm, rawValue] of Object.entries(raw)) {
+        if (count >= GLOSSARY_MAX_ENTRIES) break;
+        if (['__proto__', 'constructor', 'prototype'].includes(rawTerm)) continue;
+        if (typeof rawValue !== 'string') continue;
+        const term = rawTerm.trim().slice(0, GLOSSARY_TERM_MAX);
+        const value = rawValue.trim().slice(0, GLOSSARY_VALUE_MAX);
+        if (!term || !value) continue;
+        result[term] = value;
+        count += 1;
+    }
+    return count > 0 ? result : null;
+}
+
 function readTranslateInput(req) {
     // GET-параметры и JSON-тело сливаем: ручку можно дёргать curl'ом без тела.
-    const body = Object.assign({}, req.query || {}, req.body || {});
+    // Спрей вместо Object.assign: ключ __proto__ из тела не меняет прототип.
+    const body = { ...(req.query || {}), ...(req.body && typeof req.body === 'object' ? req.body : {}) };
 
     return {
         game: typeof body.game === 'string' ? body.game.trim() : '',
         object: typeof body.object === 'string' ? body.object.trim() : '',
         subproject: typeof body.subproject === 'string' ? body.subproject.trim().slice(0, 200) : '',
         tone: typeof body.tone === 'string' ? body.tone : 'default',
-        glossary: body.glossary && typeof body.glossary === 'object' ? body.glossary : null,
+        glossary: normalizeGlossary(body.glossary),
         targetLangs: normalizeTargetLangs(body.targetLangs || body.langs || body.lang),
         isPro: body.isPro === true || body.isPro === '1' || body.isPro === 'true',
     };
@@ -2114,19 +2252,21 @@ app.post('/api/chat', chatLimiter, chatDailyGuard, async (req, res) => {
 
 app.post('/api/proxy-translate', proxyLimiter, async (req, res) => {
     const body = req.body || {};
-    const { url, targetLang } = body;
+    const { url } = body;
+    // Код языка уходит в заголовок Accept-Language — пускаем только безопасную форму.
+    const targetLang = typeof body.targetLang === 'string' ? body.targetLang.trim() : '';
     const userTier = Number(body.userTier) || 0;
 
     if (userTier < 2) {
         return res.status(403).json({ error: 'Функция доступна с уровня Premium+.' });
     }
-    if (!url || !targetLang) {
-        return res.status(400).json({ error: 'Нужны поля url и targetLang.' });
+    if (typeof url !== 'string' || !url.trim() || !/^[A-Za-z]{1,8}(?:-[A-Za-z0-9]{1,8})*$/.test(targetLang)) {
+        return res.status(400).json({ error: 'Нужны поля url и targetLang (код языка, например ru или en).' });
     }
 
     try {
         // Редиректы обрабатываются вручную: каждый хоп проверяется на SSRF.
-        const { response, parsedUrl } = await fetchPublicPage(String(url), String(targetLang).slice(0, 12));
+        const { response, parsedUrl } = await fetchPublicPage(url.trim(), targetLang.slice(0, 12));
 
         const contentType = String(response.headers['content-type'] || '');
         if (contentType && !contentType.includes('text/html')) {
@@ -2178,6 +2318,14 @@ app.post('/api/proxy-translate', proxyLimiter, async (req, res) => {
             }
         }
 
+        // В iframe контент попадает через srcdoc (заголовки ответа там не действуют),
+        // но если чужую страницу откроют прямо по адресу API — запрещаем исполнять
+        // что-либо, даже если санитайзер выше что-то пропустит.
+        res.set(
+            'Content-Security-Policy',
+            "sandbox; default-src 'none'; img-src https: data:; style-src 'unsafe-inline' https:; " +
+                "font-src https: data:; media-src https: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+        );
         res.type('html').send($.html());
     } catch (error) {
         const message = error?.message || 'неизвестная ошибка';
@@ -2188,7 +2336,7 @@ app.post('/api/proxy-translate', proxyLimiter, async (req, res) => {
 
 /* ---------- /api/create-payment ---------- */
 
-app.post('/api/create-payment', async (req, res) => {
+app.post('/api/create-payment', paymentLimiter, async (req, res) => {
     // Цены синхронизированы с витриной в index.html.
     const prices = {
         premium: '349.00',
@@ -2246,6 +2394,9 @@ app.use((error, req, res, next) => {
     if (error?.type === 'entity.parse.failed') {
         return res.status(400).json({ error: 'Тело запроса не является корректным JSON.' });
     }
+    if (error?.type === 'entity.too.large') {
+        return res.status(413).json({ error: 'Тело запроса слишком большое.' });
+    }
     console.error('[server] Необработанная ошибка:', error?.message || error);
     if (res.headersSent) return next(error);
     return res.status(500).json({ error: 'Внутренняя ошибка сервера.' });
@@ -2277,6 +2428,20 @@ function startServer() {
               : 'выключен: нет CHAT_SIGNING_KEY (fail-closed)';
         console.log(`  Чат      ${mark(config.chat.enabled && chatSigningKeyReady())}  ${chatState}`);
         console.log(`  Промпт   ${PROMPT_VERSION}`);
+        console.log(
+            `  CORS     ${
+                corsAllowAll
+                    ? '⚠ разрешены все origin (CORS_ORIGINS=*)'
+                    : [...allowedCorsOrigins].join(', ') + (isProductionLike() ? '' : ' (+ localhost в dev)')
+            }`
+        );
+        console.log(
+            `  IP       ${
+                config.trustProxy === true
+                    ? '⚠ доверяем любому X-Forwarded-For (TRUST_PROXY=true)'
+                    : `доверенных прокси-хопов: ${config.trustProxy === false ? 0 : config.trustProxy}`
+            }`
+        );
         if (config.dailyLlmLimit) console.log(`  Бюджет   ${config.dailyLlmLimit} LLM-запросов в сутки`);
         console.log('');
     });
@@ -2310,6 +2475,11 @@ module.exports.helpers = {
     slugCandidates,
     isPrivateIp,
     assertPublicUrl,
+    safeLookup,
+    parseTrustProxy,
+    isProductionLike,
+    corsOrigin,
+    normalizeGlossary,
     buildPrompt,
     SYSTEM_PROMPT,
     formatLangList,

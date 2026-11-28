@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- CSP в meta — потому что GitHub Pages не отдаёт заголовки (дубль _headers). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https: http://localhost:3000 http://127.0.0.1:3000; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>О проекте — GameTranslator</title>
 <meta name="description" content="Как GameTranslator собирает переводы игровых терминов из Fandom и Wikipedia, сравнивает локализации и объясняет адаптации. Принципы проекта и планы развития.">
 <meta name="robots" content="index, follow">

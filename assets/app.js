@@ -906,28 +906,29 @@ uiLangSelect.addEventListener('change', (e) => applyLang(e.target.value));
 
 /* =========================================================
    РЕНДЕР РЕЗУЛЬТАТА
-   Ответ модели — недоверенный текст (в промпт попадает контент из интернета),
-   поэтому перед вставкой в DOM всё санируется через DOMPurify.
+   Ответ модели — недоверенный HTML (в промпт попадает контент из интернета,
+   т.е. через prompt injection может прийти разметка), поэтому перед вставкой
+   в DOM всё санируется. Разрешаем только «читалку»: текст, ссылки, таблицы;
+   формы/стили/встраиваемые объекты запрещены — иначе можно подменить интерфейс
+   или утащить данные картинкой на чужой сервер.
    ========================================================= */
+const SANITIZE_OPTIONS = {
+  USE_PROFILES: { html: true },
+  FORBID_TAGS: [
+    'style', 'form', 'input', 'button', 'select', 'textarea',
+    'template', 'dialog', 'video', 'audio', 'source', 'marquee', 'blink',
+  ],
+  FORBID_ATTR: ['style', 'action', 'formaction', 'method', 'poster', 'background', 'srcset'],
+};
+
 function sanitizeHtml(html) {
   if (window.DOMPurify && typeof window.DOMPurify.sanitize === 'function') {
-    return window.DOMPurify.sanitize(html, { USE_PROFILES: { html: true } });
+    return window.DOMPurify.sanitize(html, SANITIZE_OPTIONS);
   }
 
-  // Запасной санитайзер, если вендорный файл не загрузился.
-  const template = document.createElement('template');
-  template.innerHTML = String(html || '');
-  template.content.querySelectorAll('script, style, iframe, object, embed, link, meta, form').forEach((node) => node.remove());
-  template.content.querySelectorAll('*').forEach((el) => {
-    Array.from(el.attributes).forEach((attr) => {
-      const name = attr.name.toLowerCase();
-      const isEventHandler = name.startsWith('on');
-      const isDangerousUrl =
-        ['href', 'src', 'action', 'formaction', 'xlink:href'].includes(name) && /^\s*(javascript|vbscript|data:text\/html):/i.test(attr.value);
-      if (isEventHandler || isDangerousUrl) el.removeAttribute(attr.name);
-    });
-  });
-  return template.innerHTML;
+  // Fail-closed: если вендорный санитайзер не загрузился, показываем ответ
+  // текстом. Собственный «денилист» тут ненадёжен (обходы через TAB/сущности).
+  return escapeHtml(String(html || '')).replace(/\n/g, '<br>');
 }
 
 function renderMarkdown(markdown) {
@@ -1845,7 +1846,7 @@ premiumBtn.addEventListener('click', () => {
 
     document.getElementById('statusTitle').textContent = tierNames[userTierLevel] + ' ' + translations[uiLang].status_active;
     document.getElementById('statusDesc').textContent = translations[uiLang].status_desc;
-    document.getElementById('statusFeatures').innerHTML = features.map(f => `<li>✅ ${f}</li>`).join('');
+    document.getElementById('statusFeatures').innerHTML = features.map(f => `<li>✅ ${escapeHtml(f)}</li>`).join('');
     
     premiumStatusModal.classList.add('visible');
   }
@@ -1875,6 +1876,20 @@ subCloseBtn.addEventListener('click', () => subModal.classList.remove('visible')
    но говорим об этом прямо, а не молча «оплачиваем». */
 const TIER_PLANS = { 1: 'premium', 2: 'premium_plus', 3: 'premium_plus_plus' };
 
+// Адрес оплаты приходит от API: пускаем только https и только домены ЮKassa,
+// иначе подменённый ответ уведёт пользователя на чужой сайт (open redirect).
+function safeCheckoutUrl(raw) {
+  if (typeof raw !== 'string' || !raw) return null;
+  let url = null;
+  try {
+    url = new URL(raw);
+  } catch (error) {
+    return null;
+  }
+  if (url.protocol !== 'https:') return null;
+  return /(^|\.)(yoomoney\.ru|yookassa\.ru|yoomoney\.com)$/i.test(url.hostname) ? url.href : null;
+}
+
 document.querySelectorAll('.buy-btn').forEach(btn => {
   btn.addEventListener('click', async () => {
     const selectedTier = parseInt(btn.getAttribute('data-tier'), 10);
@@ -1889,29 +1904,36 @@ document.querySelectorAll('.buy-btn').forEach(btn => {
       const response = await fetch(`${API_BASE}/api/create-payment`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan, userTier: userTierLevel }),
+        body: JSON.stringify({ plan }),
       });
 
       let data = null;
       try { data = await response.json(); } catch { data = null; }
 
-      if (response.ok && data && data.confirmation_url) {
-        window.location.href = data.confirmation_url;
+      if (response.ok && data) {
+        const checkoutUrl = safeCheckoutUrl(data.confirmation_url);
+        if (!checkoutUrl) {
+          showToast(tr('error_generic'), 'error');
+          return;
+        }
+        window.location.href = checkoutUrl;
         return;
       }
 
-      // Платёжный сервис недоступен — демо-активация локально.
-      userTierLevel = selectedTier;
-      localStorage.setItem('userTierLevel', userTierLevel);
-      subModal.classList.remove('visible');
-      updatePremiumUI();
-      showToast(tr('demo_payment_notice'), 'warn');
+      // Демо-активация — только если сервер сам сообщил, что платежи не настроены
+      // (503). Сетевой сбой не должен включать платный тариф.
+      if (response.status === 503) {
+        userTierLevel = selectedTier;
+        localStorage.setItem('userTierLevel', userTierLevel);
+        subModal.classList.remove('visible');
+        updatePremiumUI();
+        showToast(tr('demo_payment_notice'), 'warn');
+        return;
+      }
+
+      showToast(tr('error_generic'), 'error');
     } catch {
-      userTierLevel = selectedTier;
-      localStorage.setItem('userTierLevel', userTierLevel);
-      subModal.classList.remove('visible');
-      updatePremiumUI();
-      showToast(tr('demo_payment_notice'), 'warn');
+      showToast(tr('error_connection'), 'error');
     } finally {
       btn.disabled = false;
       document.querySelectorAll('.buy-btn').forEach((other) => {
@@ -2025,7 +2047,10 @@ function fileSlug(value) {
 }
 
 function escapeCsvCell(value) {
-  const text = String(value === undefined || value === null ? '' : value);
+  let text = String(value === undefined || value === null ? '' : value);
+  // CSV/Excel-инъекция: ячейка, начинающаяся с = + - @ (или TAB/CR), может
+  // выполниться формулой. Апостроф заставляет Excel читать её как текст.
+  if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
   return /[";\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
@@ -2061,7 +2086,9 @@ window.exportResult = function(format, button) {
     if (format === 'csv') {
       downloadFile(`translation_${slug}.csv`, buildResultCsv(data), 'text/csv;charset=utf-8');
     } else if (format === 'json') {
-      downloadFile(`translation_${slug}.json`, JSON.stringify(data, null, 2), 'application/json;charset=utf-8');
+      // chatToken — подписанный билет сессии чата, в файл он попадать не должен.
+      const safeData = Object.assign({}, data, { chatToken: undefined });
+      downloadFile(`translation_${slug}.json`, JSON.stringify(safeData, null, 2), 'application/json;charset=utf-8');
     } else {
       downloadFile(`translation_${slug}.md`, data.answer || '', 'text/markdown;charset=utf-8');
     }
