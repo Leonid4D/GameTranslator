@@ -39,6 +39,21 @@ function num(value, fallback) {
     return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
+// Дневные лимиты чата по подписке: [без подписки, Premium, Premium+, Premium++].
+// Это продуктовые лимиты: тир приходит из localStorage и защитой не является,
+// а реальный предохранитель бюджета — жёсткий потолок CHAT_DAILY_PER_IP на IP.
+const CHAT_DAILY_TIER_DEFAULTS = [5, 10, 15, 20];
+
+function parseTierLimits(raw, fallback = CHAT_DAILY_TIER_DEFAULTS) {
+    const parts = String(raw || '')
+        .split(',')
+        .map((part) => Number(part.trim()));
+    if (parts.length !== fallback.length || parts.some((n) => !Number.isFinite(n) || n < 0)) {
+        return [...fallback];
+    }
+    return parts;
+}
+
 // Сколько прокси-хопов перед приложением считать доверенными. По умолчанию 1
 // (Render/Netlify ставят ровно один). «true»/«all» доверяет ВСЕМУ заголовку
 // X-Forwarded-For — тогда клиент подставляет любой IP и обходит все лимиты по IP,
@@ -130,7 +145,10 @@ const config = {
         maxReplyChars: num(process.env.CHAT_MAX_REPLY_CHARS, 2000),
         rateWindowMs: num(process.env.CHAT_RATE_WINDOW_MS, 60000),
         rateMax: num(process.env.CHAT_RATE_MAX, 12),
-        dailyPerIp: num(process.env.CHAT_DAILY_PER_IP, 5),
+        // Жёсткий потолок на IP в сутки (страховка бюджета) и лимиты по подписке:
+        // без подписки / Premium / Premium+ / Premium++.
+        dailyPerIp: num(process.env.CHAT_DAILY_PER_IP, CHAT_DAILY_TIER_DEFAULTS[3]),
+        dailyByTier: parseTierLimits(process.env.CHAT_DAILY_LIMITS),
         // Пусто — берём LLM_MODEL. Можно задать более дешёвую модель для чата.
         model: String(process.env.CHAT_MODEL || '').trim(),
     },
@@ -1224,11 +1242,24 @@ function parseChatReply(content, context = {}) {
 
 const chatDailyStore = { date: '', hits: new Map() };
 
+// Тир подписки: 0 — без подписки, 1 — Premium, 2 — Premium+, 3 — Premium++.
+function normalizeChatTier(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return 0;
+    const tier = Math.trunc(n);
+    return tier >= 0 && tier <= 3 ? tier : 0;
+}
+
+// Дневной лимит по тиру подписки, но не больше жёсткого потолка на IP.
+function chatDailyLimitForTier(tier, limits = config.chat.dailyByTier, cap = config.chat.dailyPerIp) {
+    const own = limits[normalizeChatTier(tier)] ?? limits[0] ?? 0;
+    if (!cap) return 0; // 0 — без лимита
+    return Math.min(own, cap);
+}
+
 // Сколько сообщений чата с этого IP уже израсходовано сегодня.
-// Нужно интерфейсу, чтобы честно показывать «за сутки: N из лимита»:
-// продуктовые квоты на результат (3/20/100) — не то же самое, что дневной лимит.
-function chatDailyUsage(ip, store = chatDailyStore) {
-    const limit = config.chat.dailyPerIp;
+// Нужно интерфейсу, чтобы честно показывать «за сутки: N из лимита».
+function chatDailyUsage(ip, { limit = config.chat.dailyPerIp, store = chatDailyStore } = {}) {
     if (!limit) return { used: 0, limit: 0 };
     const today = new Date().toISOString().slice(0, 10);
     if (store.date !== today) return { used: 0, limit };
@@ -1236,7 +1267,7 @@ function chatDailyUsage(ip, store = chatDailyStore) {
 }
 
 // Дневная квота срабатывает только на принятый вопрос: протухший токен,
-// пустое сообщение и прочие 4xx не съедают 5 вопросов в сутки.
+// пустое сообщение и прочие 4xx не съедают вопросы за сутки.
 function takeChatDaily(ip, { limit = config.chat.dailyPerIp, store = chatDailyStore } = {}) {
     if (!limit) return { ok: true, used: 0, limit: 0 };
     const today = new Date().toISOString().slice(0, 10);
@@ -2258,6 +2289,12 @@ app.get('/api/health', (req, res) => {
             enabled: config.chat.enabled,
             promptVersion: CHAT_PROMPT_VERSION,
             signingKey: chatSigningKeyReady(),
+            // Дневные лимиты по подписке: [без подписки, Premium, Premium+, Premium++] + потолок на IP.
+            limits: {
+                perMinute: config.chat.rateMax,
+                perDayMax: config.chat.dailyPerIp,
+                byTier: config.chat.dailyByTier,
+            },
         },
         cache: { entries: cache.size, ttlSec: Math.round(CACHE_TTL_MS / 1000) },
         dailyLlmLimit: config.dailyLlmLimit,
@@ -2323,11 +2360,13 @@ function readTranslateInput(req) {
         glossary: normalizeGlossary(body.glossary),
         targetLangs: normalizeTargetLangs(body.targetLangs || body.langs || body.lang),
         isPro: body.isPro === true || body.isPro === '1' || body.isPro === 'true',
+        // Тир подписки нужен только для продуктового лимита чата (0–3).
+        userTier: normalizeChatTier(body.userTier ?? body.tier),
     };
 }
 
 async function handleTranslate(req, res) {
-    const { game, object, subproject, tone, glossary, targetLangs, isPro } = readTranslateInput(req);
+    const { game, object, subproject, tone, glossary, targetLangs, isPro, userTier } = readTranslateInput(req);
 
     if (!game || !object || targetLangs.length === 0) {
         return res.status(400).json({
@@ -2361,7 +2400,7 @@ async function handleTranslate(req, res) {
         mock.chat = Boolean(mockChatToken);
         mock.chatToken = mockChatToken;
         mock.meta.chat = Boolean(mockChatToken);
-        mock.meta.chatDaily = chatDailyUsage(req.ip);
+        mock.meta.chatDaily = chatDailyUsage(req.ip, { limit: chatDailyLimitForTier(userTier) });
         return res.json(mock);
     }
 
@@ -2446,7 +2485,7 @@ async function handleTranslate(req, res) {
                 structured,
                 verifiedCount,
                 chat: Boolean(chatToken),
-                chatDaily: chatDailyUsage(req.ip),
+                chatDaily: chatDailyUsage(req.ip, { limit: chatDailyLimitForTier(userTier) }),
                 latencyMs: Date.now() - startedAt,
                 usage: llmResult.usage || null,
             },
@@ -2540,7 +2579,9 @@ app.post('/api/chat', chatLimiter, async (req, res) => {
     }
 
     // Дневная квота списывается только сейчас — после проверки токена и полей.
-    const daily = takeChatDaily(req.ip);
+    // Лимит зависит от подписки: без подписки 5, Premium 10, Premium+ 15, Premium++ 20.
+    const chatTier = normalizeChatTier(body.userTier ?? body.tier);
+    const daily = takeChatDaily(req.ip, { limit: chatDailyLimitForTier(chatTier) });
     if (!daily.ok) {
         res.set('Retry-After', '3600');
         return res.status(429).json({
@@ -2986,6 +3027,9 @@ module.exports.helpers = {
     validateChatActions,
     parseChatReply,
     takeChatDaily,
+    normalizeChatTier,
+    chatDailyLimitForTier,
+    CHAT_DAILY_TIER_DEFAULTS,
     buildMockChatReply,
 };
 module.exports.buildMockResponse = buildMockResponse;

@@ -6,7 +6,9 @@
 process.env.MOCK_LLM = '1';
 process.env.CHAT_SIGNING_KEY = 'test-chat-signing-key-0123456789abcdef';
 process.env.CHAT_RATE_MAX = '1000';
-process.env.CHAT_DAILY_PER_IP = '1000';
+// Потолок на IP и лимиты по подписке поднимаем, чтобы тесты не упирались в них.
+process.env.CHAT_DAILY_PER_IP = '10000';
+process.env.CHAT_DAILY_LIMITS = '1000,2000,3000,4000';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -30,6 +32,9 @@ const {
     validateChatActions,
     parseChatReply,
     takeChatDaily,
+    normalizeChatTier,
+    chatDailyLimitForTier,
+    CHAT_DAILY_TIER_DEFAULTS,
     rateLimit,
 } = app.helpers;
 
@@ -91,6 +96,9 @@ test('health сообщает состояние чата и версию про
     assert.equal(data.chat.enabled, true);
     assert.equal(data.chat.promptVersion, CHAT_PROMPT_VERSION);
     assert.equal(typeof data.chat.signingKey, 'boolean');
+    // Лимиты по подписке видны в health (в тестах — поднятые).
+    assert.deepEqual(data.chat.limits.byTier, [1000, 2000, 3000, 4000]);
+    assert.equal(data.chat.limits.perDayMax, 10000);
 });
 
 /* ---------- /api/chat: успешный путь ---------- */
@@ -424,6 +432,21 @@ test('parseChatReply распознаёт JSON в markdown-фенсе и бло�
 
 /* ---------- лимиты ---------- */
 
+test('дневные лимиты по подписке: 5/10/15/20 и потолок на IP', () => {
+    assert.deepEqual(CHAT_DAILY_TIER_DEFAULTS, [5, 10, 15, 20]);
+    assert.equal(chatDailyLimitForTier(0, CHAT_DAILY_TIER_DEFAULTS, 20), 5);
+    assert.equal(chatDailyLimitForTier(1, CHAT_DAILY_TIER_DEFAULTS, 20), 10);
+    assert.equal(chatDailyLimitForTier(2, CHAT_DAILY_TIER_DEFAULTS, 20), 15);
+    assert.equal(chatDailyLimitForTier(3, CHAT_DAILY_TIER_DEFAULTS, 20), 20);
+    // Жёсткий потолок на IP ограничивает сверху, мусорный тир = без подписки.
+    assert.equal(chatDailyLimitForTier(3, CHAT_DAILY_TIER_DEFAULTS, 7), 7);
+    assert.equal(chatDailyLimitForTier(99, CHAT_DAILY_TIER_DEFAULTS, 20), 5);
+    assert.equal(chatDailyLimitForTier('2', CHAT_DAILY_TIER_DEFAULTS, 20), 15);
+    assert.equal(normalizeChatTier(-1), 0);
+    assert.equal(normalizeChatTier('3'), 3);
+    assert.equal(normalizeChatTier('abc'), 0);
+});
+
 test('дневная квота по IP: 429 после исчерпания, чужие IP не мешают', () => {
     const store = { date: '', hits: new Map() };
     const options = { limit: 2, store };
@@ -459,6 +482,19 @@ test('ответ чата отдаёт дневную квоту, а неуда�
     });
     assert.equal(after.response.status, 200);
     assert.equal(after.data.meta.chatDaily.used, used + 1);
+});
+
+test('лимит чата в ответе зависит от подписки', async () => {
+    const data = await translationWithToken();
+    const { response, data: answer } = await chat({
+        chatToken: data.chatToken,
+        message: 'Почему так переведено?',
+        userTier: 3,
+        rows: data.translations,
+    });
+    assert.equal(response.status, 200);
+    // В тестах тиры подняты до 1000/2000/3000/4000: Premium++ должен получить 4000.
+    assert.equal(answer.meta.chatDaily.limit, 4000);
 });
 
 test('rateLimit отвечает 429 с Retry-After', () => {

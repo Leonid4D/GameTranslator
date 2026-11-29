@@ -86,7 +86,8 @@ CI (`.github/workflows/ci.yml`) на каждый push/PR проверяет с�
 | `CHAT_ENABLED` | `0` — полностью выключить мини-чат (kill-switch) |
 | `CHAT_SIGNING_KEY` | Секрет подписи сессии чата, ≥32 символа. **Без него в production чат выключен** (fail-closed). Сгенерировать: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
 | `CHAT_RATE_MAX`, `CHAT_RATE_WINDOW_MS` | Лимит сообщений чата: по умолчанию 12 в минуту на IP |
-| `CHAT_DAILY_PER_IP` | Дневной лимит сообщений чата на IP (по умолчанию 5; 0 — без лимита) |
+| `CHAT_DAILY_PER_IP` | Жёсткий потолок сообщений чата на IP в сутки (по умолчанию 20; 0 — без лимита). Страховка бюджета: тир подписки его не превышает |
+| `CHAT_DAILY_LIMITS` | Дневные лимиты чата по подписке через запятую: без подписки, Premium, Premium+, Premium++ (по умолчанию `5,10,15,20`) |
 | `CHAT_MAX_TOKENS`, `CHAT_TIMEOUT_MS` | Лимит ответа и таймаут чата (700 токенов / 8 с — под serverless Netlify) |
 
 ## API
@@ -220,7 +221,7 @@ curl "http://localhost:3000/api/translate?game=Fallout%203&object=Vault%20101&la
 | 401 `chat_token_invalid` / `chat_token_expired` | Токена нет, подпись неверна или истекли 30 минут — нужно обновить результат |
 | 409 `chat_rows_mismatch` | Строки результата изменились (подмена или применённая правка) — обновите результат |
 | 400 `chat_message_too_long` / `chat_history_too_long` / `chat_message_empty` | Сообщение >1000 символов, история >8 сообщений/6000 символов, пустое сообщение |
-| 429 `chat_rate_limit` / `chat_daily_limit` / `chat_daily_limit_global` | 12/мин, 5/сутки на IP или общий суточный бюджет LLM |
+| 429 `chat_rate_limit` / `chat_daily_limit` / `chat_daily_limit_global` | 12/мин, дневной лимит по подписке (5/10/15/20, потолок 20 на IP) или общий суточный бюджет LLM |
 | 503 `chat_disabled` / `chat_signing_key_missing` | Чат выключен флагом или на сервере нет `CHAT_SIGNING_KEY` |
 | 504 `chat_timeout` | Модель не ответила за 8 секунд |
 
@@ -546,8 +547,10 @@ localStorage.setItem('gtApiBase', 'https://<имя>.onrender.com');
 | Десктоп | Мобильный |
 |---|---|
 | ![Мини-чат на десктопе](docs/screenshots/chat-desktop.png) | ![Мини-чат на мобильном](docs/screenshots/chat-mobile.png) |
-- Квоты: free 3 / Pro 20 / Premium+ 100 сообщений на результат — продуктовое
-  ограничение; реальные лимиты — 12/мин и 5/сутки на IP на сервере.
+- Дневные лимиты зависят от подписки: без подписки 5, Premium 10, Premium+
+  15, Premium++ 20 сообщений в сутки на IP (жёсткий потолок — 20 на IP). Это
+  продуктовое ограничение: тир читается из `localStorage`, сервер его не
+  проверяет, а защита бюджета — потолок и лимит 12/мин.
 - Кэш-хит открывает чат в stale-режиме с кнопкой «Обновить результат» (в кэше
   токена нет — он там принципиально не хранится).
 

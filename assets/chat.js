@@ -19,9 +19,10 @@
     maxActions: 3,
   };
 
-  // UX-квоты: это продуктовое ограничение, а не защита.
-  // Реальные лимиты — на сервере (12/мин и 5/сутки на IP).
-  const QUOTAS = { free: 3, pro: 20, premium: 100 };
+  // Дневные лимиты зависят от подписки и считаются на сервере
+  // (без подписки 5, Premium 10, Premium+ 15, Premium++ 20). Клиент только
+  // передаёт тир и показывает счётчик из meta.chatDaily — это продуктовые
+  // лимиты, а не защита: тир хранится в localStorage.
   const GLOSSARY_KEY = 'userGlossary';
   const GLOSSARY_MAX = 50;
 
@@ -31,9 +32,8 @@
     apiBase: '',
     rows: [],
     transcript: [],
-    used: 0,
     // Дневная квота приходит с сервера (meta.chatDaily): она общая на IP и
-    // ограничивает нейросеть, поэтому в подвале показываем именно её.
+    // зависит от подписки, поэтому в подвале показываем именно её.
     daily: { used: 0, limit: 0 },
     busy: false,
     stale: false,
@@ -85,15 +85,8 @@
     return Number.isFinite(value) && value > 0 ? value : 0;
   }
 
-  function quotaLimit() {
-    const tier = tierLevel();
-    if (tier >= 2) return QUOTAS.premium;
-    if (tier === 1) return QUOTAS.pro;
-    return QUOTAS.free;
-  }
-
-  // Дневная квота из ответа сервера (meta.chatDaily = {used, limit}).
-  // Нет данных — оставляем 0/0 и показываем продуктовую квоту на результат.
+  // Дневной лимит и счётчик приходят с сервера (meta.chatDaily = {used, limit})
+  // и зависят от подписки. Клиент их только показывает.
   function readDaily(meta) {
     const daily = meta && meta.chatDaily;
     if (!daily || typeof daily !== 'object') return;
@@ -285,16 +278,15 @@
   function updateFooter() {
     if (ui.quota) {
       if (state.daily.limit > 0) {
-        // Реальный ограничитель нейросети — дневная квота на IP.
+        // Реальный ограничитель нейросети — дневная квота по подписке.
         ui.quota.textContent = fmt(t('chat_quota_day'), {
           used: state.daily.used,
           limit: state.daily.limit,
         });
         ui.quota.classList.toggle('gtchat__quota--empty', state.daily.used >= state.daily.limit);
       } else {
-        const limit = quotaLimit();
-        ui.quota.textContent = fmt(t('chat_quota'), { used: state.used, limit });
-        ui.quota.classList.toggle('gtchat__quota--empty', state.used >= limit);
+        ui.quota.textContent = '';
+        ui.quota.classList.remove('gtchat__quota--empty');
       }
     }
     if (ui.refresh) ui.refresh.hidden = !(state.stale || state.applied);
@@ -558,16 +550,11 @@
       showStatus(t('chat_quota_limit_day'), 'warn');
       return;
     }
-    if (state.used >= quotaLimit()) {
-      showStatus(t('chat_quota_limit'), 'warn');
-      return;
-    }
 
     const history = trimHistory();
     state.transcript.push({ role: 'user', content: raw });
     renderLog();
     ui.input.value = '';
-    state.used += 1;
     updateFooter();
     state.busy = true;
     updateFooter();
@@ -585,6 +572,7 @@
         body: JSON.stringify({
           chatToken: state.token,
           message: raw,
+          userTier: tierLevel(),
           history,
           rows: rowsOf().map((row) => ({
             lang: row.lang,
@@ -599,7 +587,6 @@
       const data = await response.json().catch(() => null);
 
       if (!response.ok) {
-        state.used = Math.max(0, state.used - 1);
         if (response.status === 401 || response.status === 409) {
           state.token = null;
           state.stale = true;
@@ -623,7 +610,6 @@
       }
 
       if (!data || typeof data.reply !== 'string') {
-        state.used = Math.max(0, state.used - 1);
         showStatus(t('chat_error_generic'), 'error');
         return;
       }
@@ -636,7 +622,6 @@
       else if (data.meta && data.meta.degraded) showStatus(t('chat_error_generic'), 'warn');
       else showStatus('');
     } catch (error) {
-      state.used = Math.max(0, state.used - 1);
       ui.input.value = raw;
       if (error && error.name === 'AbortError') showStatus(t('chat_error_timeout'), 'error');
       else showStatus(t('chat_error_network'), 'error');
@@ -670,12 +655,10 @@
     if (token && tokenChanged) {
       state.token = token;
       state.transcript = [];
-      state.used = 0;
       state.applied = false;
     } else if (!token && tokenChanged) {
       state.token = null;
       state.transcript = [];
-      state.used = 0;
     }
 
     if (state.open) {
@@ -689,7 +672,6 @@
     state.token = null;
     state.rows = [];
     state.transcript = [];
-    state.used = 0;
     state.daily = { used: 0, limit: 0 };
     state.applied = false;
     state.stale = false;
