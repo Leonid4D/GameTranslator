@@ -9,7 +9,11 @@ const API_BASE = (() => {
   if (override) return override.replace(/\/+$/, '');
   const host = location.hostname;
   const isLocal = host === 'localhost' || host === '127.0.0.1' || location.protocol === 'file:';
-  return isLocal ? 'http://localhost:3000' : '';
+  if (isLocal) return 'http://localhost:3000';
+  // GitHub Pages — статический хостинг без серверной части: запросы идут
+  // в API на Netlify (CORS для leonid4d.github.io разрешён в server.js).
+  if (host === 'leonid4d.github.io') return 'https://game-translator-leonid.netlify.app';
+  return '';
 })();
 
 /* =========================================================
